@@ -129,7 +129,7 @@ public final class QuantumLinkService {
     /**
      * Binds the cube whose lowest block the card names to the cube whose lowest block is {@code to}, under a new pair
      * id. Both leave whatever pair they had: a loaded cube left behind is cleared, so a third cube never joins a pair;
-     * one that is not loaded is cleared once it loads beside its rebound partner ({@link QuantumPairIndex#stale}).
+     * one that is not loaded is cleared once it loads beside its rebound partner ({@link #tick}).
      */
     public Bind bind(GlobalPos from, GlobalPos to) {
         if (from.equals(to)) return Bind.SAME_CUBE;
