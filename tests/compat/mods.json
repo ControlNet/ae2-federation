@@ -265,6 +265,13 @@
     "url": "https://cdn.modrinth.com/data/udZtKfzP/versions/c26NIHTF/neoecoae-21.2.15.jar",
     "sha512": "c2b781e13fa4c788dfc633f8a4dc28433f4d7aeb69848966a00d370a874f1f6855bd0dfa7ab5e87bd4be110bd005c299bd59bef5fe23a39c3e2d8a4a7a3186ae"
   },
+  "neoecoae@21.3.1": {
+    "name": "neoecoae",
+    "version": "21.3.1",
+    "file": "neoecoae-21.3.1.jar",
+    "url": "https://cdn.modrinth.com/data/udZtKfzP/versions/9CVma3OJ/neoecoae-21.3.1.jar",
+    "sha512": "0b74741556df5f797f3bd1d072654ba8066df17230af0e3ab20d710e2981721ac3f2b39cd8ba8879a46fffce86e5f4d95d59d03fba8e516eb6ecf3290512392b"
+  },
   "neoecoprototype@1.3.9": {
     "name": "neoecoprototype",
     "version": "1.3.9",

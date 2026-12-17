@@ -51,9 +51,28 @@ final class NeoEcoBatchingDirect {
         var prepared = ((ECOFastPathDispatchProvider) projection.real()).eco$prepareFastPath(jobless);
         if (prepared == null) return null;
         var handOver = prepared.dispatch();
-        return new ECOFastPathDispatchProvider.Preparation(prepared.capacity(), prepared.statefulCalculator(),
-                prepared.statefulCalculatorRequired(), batch -> handOver(projection, details, handOver, batch),
-                prepared.supportsExactInputs());
+        return dispatchingWith(prepared, batch -> handOver(projection, details, handOver, batch));
+    }
+
+    /**
+     * {@code prepared} with another hand-over, through its record components: Neo ECO 21.3 moved the type of one of
+     * them, so no constructor call links against both 21.2 and 21.3. Null, which offers no batch, for an unknown shape.
+     */
+    private static ECOFastPathDispatchProvider.@Nullable Preparation dispatchingWith(
+            ECOFastPathDispatchProvider.Preparation prepared, Predicate<ECOFastPathDispatchProvider.Batch> dispatch) {
+        var components = ECOFastPathDispatchProvider.Preparation.class.getRecordComponents();
+        var types = new Class<?>[components.length];
+        var values = new Object[components.length];
+        try {
+            for (int index = 0; index < components.length; index++) {
+                types[index] = components[index].getType();
+                values[index] = components[index].getName().equals("dispatch") ? dispatch
+                        : components[index].getAccessor().invoke(prepared);
+            }
+            return ECOFastPathDispatchProvider.Preparation.class.getDeclaredConstructor(types).newInstance(values);
+        } catch (ReflectiveOperationException otherApi) {
+            return null;
+        }
     }
 
     /** Hands {@code batch} over through {@code projection}, which owes its outputs once the real provider took it. */

@@ -546,6 +546,11 @@ configurations {
         canBeResolved = true
         description = 'Add-ons whose public API the optional adapters under compat/ call; on no run or test classpath.'
     }
+    neoEco212Api {
+        canBeConsumed = false
+        canBeResolved = true
+        description = 'Neo ECO 21.2, beside the 21.3 of addonApi; one configuration resolves only one of the two.'
+    }
     appliedFluxCompatibility {
         canBeConsumed = false
         canBeResolved = true
@@ -572,7 +577,8 @@ configurations {
     gtceuTestImplementation.extendsFrom(gtceuCompatibility)
 }
 
-sourceSets.main.compileClasspath += configurations.jadeApi + configurations.dataEnergisticsApi + configurations.addonApi
+sourceSets.main.compileClasspath += configurations.jadeApi + configurations.dataEnergisticsApi + configurations.addonApi +
+        configurations.neoEco212Api
 sourceSets.test.compileClasspath += configurations.dataEnergisticsApi
 sourceSets.test.runtimeClasspath += configurations.dataEnergisticsApi
 
@@ -592,8 +598,10 @@ dependencies {
     dataEnergisticsApi('curse.maven:data-energistics-1565514:9095664')
     // Add-ons whose public API compat/<mod id>/*Direct classes call; each gate loads its Direct class only after it
     // recognised one of the add-on's classes. The versions are the ones the compat profiles run.
-    // Neo ECO 21.2.15 (Modrinth udZtKfzP/c26NIHTF): its batch and CPU API is the same in 21.2.0, 21.2.1 and 21.2.9.
-    addonApi('maven.modrinth:udZtKfzP:c26NIHTF') { transitive = false }
+    // Neo ECO 21.3.1 (Modrinth udZtKfzP/9CVma3OJ). 21.3.0 moved its CPU classes, so the CPU adapter for 21.2 compiles
+    // against 21.2.15 (c26NIHTF). Classes in both jars come from 21.3.1; what our adapters call in them is in both.
+    addonApi('maven.modrinth:udZtKfzP:9CVma3OJ') { transitive = false }
+    neoEco212Api('maven.modrinth:udZtKfzP:c26NIHTF') { transitive = false }
     // Advanced AE 1.6.12 (Modrinth rxYaglEe/ablTMAjP).
     addonApi('maven.modrinth:rxYaglEe:ablTMAjP') { transitive = false }
     // AE2 Lightning Tech 2.1.3 (Modrinth ArHeh5Fz/GGx4RqQt), whose types extend Thunderbolt Core 2.0.3's
