@@ -8,6 +8,8 @@ from export_beam_former_models import AXES, CORNER_ST, DIRS, NS, REPO, ROT, dir_
 
 # The 2x2 project spans x, y 0..32 and z -16..32: the converter body is the rear layer, the head the two in front.
 LARGE_LAYERS = 3
+# The 3x3 project spans x, y -16..32 and z -16..48: like the 2x2, the body is the rear layer and the head the rest.
+HUGE_LAYERS = 4
 
 
 def face_corners(name, fr, to, uv, k):
@@ -82,9 +84,6 @@ def export(output):
         textures = {str(i): f"{NS}:block/beam_converter/{Path(t['name']).stem}"
                     for i, t in enumerate(source["textures"])}
         textures["particle"] = f"{NS}:block/beam_converter/beam_converter_side"
-        # The 3x3x6 body still draws the Blender mesh from these atlases.
-        textures["surface"] = f"{NS}:block/refined_devices/surface"
-        textures["emission"] = f"{NS}:block/refined_devices/emission"
         write(models / f"{name}.json", {"parent": "minecraft:block/block", "render_type": "cutout",
                                        "textures": textures,
                                        "elements": export_elements(source) if elements is None else elements})
@@ -99,6 +98,18 @@ def export(output):
         lo = (16 * qx, 16 * qy, 16 * layer - 16)
         hi = tuple(c + 16 for c in lo)
         model(f"beam_converter_large_{qx}{qy}{layer}", large, export_elements(large, (lo, hi), lo))
+    # A 3x3x4 corner has a 2x2x3 member's connections, so RefinedDeviceBakedModel picks these slices by position.
+    huge = json.loads((projects / "huge_beam_converter.bbmodel").read_text())
+    huge = {**huge, "elements": [bake_quarter_turns(element) for element in huge["elements"]]}
+    huge_members = list(itertools.product(range(3), range(3), range(HUGE_LAYERS)))
+    for qx, qy, layer in huge_members:
+        lo = (16 * qx - 16, 16 * qy - 16, 16 * layer - 16)
+        hi = tuple(c + 16 for c in lo)
+        elements = export_elements(huge, (lo, hi), lo)
+        for element in elements:
+            if not all(-16 <= c <= 32 for c in element["from"] + element["to"]):
+                raise ValueError(f"{element['name']} reaches past -16..32 in member {qx}{qy}{layer}")
+        model(f"beam_converter_huge_{qx}{qy}{layer}", huge, elements)
     parts = []
     for facing, (xr, yr) in ROT.items():
         def part(name, when):
@@ -120,14 +131,14 @@ def export(output):
         part("beam_converter", {"facing": facing, "formed": "true", front: "true", back: "false", **alone})
         part("beam_converter_head", {"facing": facing, "formed": "true", front: "false", back: "true", **alone})
         # A 2x2x3 member has one connection on each axis across the front; its connections along the facing tell its
-        # layer. A 3x3x6 corner has the same connections: the baked model draws the Blender mesh there instead.
+        # layer. A 3x3x4 corner has the same connections: the baked model draws its huge slice there instead.
         for qx, qy, layer in members:
             when = {"facing": facing, "formed": "true",
                     positive_x: "true" if qx == 0 else "false", negative_x: "true" if qx == 1 else "false",
                     positive_y: "true" if qy == 0 else "false", negative_y: "true" if qy == 1 else "false",
                     front: "true" if layer < LARGE_LAYERS - 1 else "false", back: "true" if layer > 0 else "false"}
             part(f"beam_converter_large_{qx}{qy}{layer}", when)
-        # Every other formed member is in a 3x3x6 body (or a broken one): this model gives it only its particle.
+        # Every other formed member is in a 3x3x4 body (or a broken one): this model gives it only its particle.
         others = [{front: "false", back: "false"},
                   {positive_x: "true", negative_x: "true"}, {positive_y: "true", negative_y: "true"}]
         for (p, n), (q, m) in (((positive_x, negative_x), (positive_y, negative_y)),
@@ -136,7 +147,7 @@ def export(output):
                        {front: "true", back: "true", p: "false", n: "false"}]
         part("beam_converter", {"AND": [{"facing": facing, "formed": "true"}, {"OR": others}]})
     write(assets / "blockstates/beam_converter.json", {"multipart": parts})
-    print(f"Exported {2 + len(members)} Beam Converter models and {len(parts)} multipart cases.")
+    print(f"Exported {2 + len(members) + len(huge_members)} Beam Converter models and {len(parts)} multipart cases.")
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@
     "ae2@19.2.18",
     "guideme@21.1.22",
     "ldlib2@2.2.45",
-    "neoecoae@21.2.15"
+    "neoecoae@21.3.1"
   ],
   "tests": [
     "core",

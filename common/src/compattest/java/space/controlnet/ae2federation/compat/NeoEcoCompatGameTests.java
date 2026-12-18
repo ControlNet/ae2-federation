@@ -250,10 +250,12 @@ public final class NeoEcoCompatGameTests {
     public static void craftingSystemExactOrder(GameTestHelper helper) {
         var scene = computationOrdering(helper, Tier.L4).requesting(THROUGHPUT_PLANKS).submittingWith((grid, plan) -> {
             var cpu = grid.getCraftingService().getCpus().stream()
-                    .filter(candidate -> candidate.getClass().getName().equals(ECO_CPU))
+                    .filter(candidate -> ECO_CPUS.contains(candidate.getClass().getName()))
                     .findFirst().orElseThrow(() -> new IllegalStateException("The consumer has no ECO CPU"));
             try {
-                var exact = Class.forName("cn.dancingsnow.neoecoae.crafting.adapter.ae2.ECOExactCraftingPlan")
+                var exact = NeoEcoScaledDispatch.either(
+                                "cn.dancingsnow.neoecoae.grid.crafting.planner.ae2.ECOExactCraftingPlan",
+                                "cn.dancingsnow.neoecoae.crafting.adapter.ae2.ECOExactCraftingPlan")
                         .getConstructor(appeng.api.networking.crafting.ICraftingPlan.class,
                                 java.math.BigInteger.class)
                         .newInstance(plan, java.math.BigInteger.valueOf(plan.bytes()));
@@ -273,7 +275,10 @@ public final class NeoEcoCompatGameTests {
                 THROUGHPUT_TICKS, "fast path true"))::tick);
     }
 
-    private static final String ECO_CPU = "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPU";
+    /** Neo ECO's CPU, and its name in Neo ECO 21.2. */
+    private static final List<String> ECO_CPUS = List.of(
+            "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPU",
+            "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPU");
 
     /** How many crafts the workstation scenes order: one batch within the workstation's normal limit of 256. */
     private static final long WORKSTATION_CRAFTS = 64;

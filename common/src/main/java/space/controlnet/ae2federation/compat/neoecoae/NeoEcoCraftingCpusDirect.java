@@ -3,8 +3,7 @@ package space.controlnet.ae2federation.compat.neoecoae;
 import appeng.api.networking.crafting.ICraftingCPU;
 import appeng.api.stacks.AEKey;
 import cn.dancingsnow.neoecoae.blocks.entity.computation.ECOComputationThreadingCoreBlockEntity;
-import cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPU;
-import cn.dancingsnow.neoecoae.crafting.execution.worker.ECOCraftingJobLifecycle;
+import cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPU;
 import java.lang.reflect.Field;
 import org.jetbrains.annotations.Nullable;
 import space.controlnet.ae2federation.crafting.projection.AddonCraftingCpus;
@@ -46,10 +45,14 @@ final class NeoEcoCraftingCpusDirect {
         return (anchor, craftingId) -> {
             var core = (ECOComputationThreadingCoreBlockEntity) anchor;
             if (!core.isFormed()) return false;
-            // Neo ECO can clear a cancellation marker when restoring a deferred CPU. Do not treat that temporary
-            // marker as final while any slot still holds deferred state (including quarantined failed restores).
+            // A running job is in a CPU slot of its core, or in a slot's deferred state until that CPU is restored.
+            // Neo ECO 21.3 forgets most ended jobs within a tick, so its own record of them proves nothing later.
             for (var pending : (Object[]) deferred.get(core)) if (pending != null) return false;
-            return ECOCraftingJobLifecycle.isTerminated(core.getLevel(), craftingId);
+            for (var cpu : core.getCpus()) {
+                var link = cpu == null ? null : cpu.getLogic().getLastLink();
+                if (link != null && link.getCraftingID().equals(craftingId)) return false;
+            }
+            return true;
         };
     }
 }

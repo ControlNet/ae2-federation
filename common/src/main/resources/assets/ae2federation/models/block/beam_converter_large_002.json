@@ -4,9 +4,7 @@
   "textures": {
     "0": "ae2federation:block/beam_converter/beam_converter_side",
     "1": "ae2federation:block/beam_converter/large_beam_converter",
-    "particle": "ae2federation:block/beam_converter/beam_converter_side",
-    "surface": "ae2federation:block/refined_devices/surface",
-    "emission": "ae2federation:block/refined_devices/emission"
+    "particle": "ae2federation:block/beam_converter/beam_converter_side"
   },
   "elements": [
     {

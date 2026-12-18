@@ -19,6 +19,7 @@ neoforge-1.21.1/logs/
 .omo/start-work/
 .omo/ulw-execute/
 .omo/thread-tools/
+.omo/project/
 __pycache__/
 *.pyc
 .project

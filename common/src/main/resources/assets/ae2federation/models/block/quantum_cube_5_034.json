@@ -1,0 +1,122 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "cutout",
+  "textures": {
+    "0": "ae2federation:block/quantum_cube/quantum_cube",
+    "particle": "ae2federation:block/quantum_cube/quantum"
+  },
+  "elements": [
+    {
+      "name": "Jacket",
+      "from": [
+        2.0,
+        0,
+        2.0
+      ],
+      "to": [
+        14.0,
+        16,
+        14.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4.75,
+            3.0,
+            6.75,
+            4.5
+          ],
+          "texture": "#0",
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            0.25,
+            6.0,
+            2.25,
+            4.5
+          ],
+          "texture": "#0",
+          "rotation": 90
+        },
+        "west": {
+          "uv": [
+            0.25,
+            4.5,
+            2.25,
+            6.0
+          ],
+          "texture": "#0",
+          "rotation": 90
+        },
+        "east": {
+          "uv": [
+            4.75,
+            3.0,
+            6.75,
+            4.5
+          ],
+          "texture": "#0",
+          "rotation": 90
+        }
+      }
+    },
+    {
+      "name": "Spine",
+      "from": [
+        0.0,
+        0,
+        10.0
+      ],
+      "to": [
+        6.0,
+        16,
+        16.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.75,
+            4.5,
+            8.75,
+            5.25
+          ],
+          "texture": "#0",
+          "rotation": 90
+        },
+        "south": {
+          "uv": [
+            6.75,
+            6.0,
+            8.75,
+            5.25
+          ],
+          "texture": "#0",
+          "rotation": 90,
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [
+            6.75,
+            5.25,
+            8.75,
+            6.0
+          ],
+          "texture": "#0",
+          "rotation": 90,
+          "cullface": "west"
+        },
+        "east": {
+          "uv": [
+            6.75,
+            4.5,
+            8.75,
+            5.25
+          ],
+          "texture": "#0",
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

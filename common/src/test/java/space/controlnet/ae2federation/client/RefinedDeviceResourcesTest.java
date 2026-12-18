@@ -6,30 +6,29 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
-/** Guards the Blender export boundary: studio props must never enter the shipped device mesh. */
+/** Guards the shipped Beam Converter and Quantum Cube models that the client picks by position. */
 final class RefinedDeviceResourcesTest {
-    @Test void coreContainsOnlyBoundedFiniteDeviceGeometryAndAtlasUvs() throws Exception {
-        for (var name : new String[]{"core-outer","core-inner","core-centre"}) {
-            try (var input = getClass().getResourceAsStream("/assets/ae2federation/device_meshes/"+name+".json")) {
-                assertNotNull(input);
-                var quads = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8))
-                        .getAsJsonObject().getAsJsonArray("quads");
-                assertTrue(quads.size() > 100);
-                for (var quad : quads) {
-                    assertEquals(4, quad.getAsJsonArray().size());
-                    for (var vertex : quad.getAsJsonArray()) {
-                        var v = vertex.getAsJsonArray();
-                        assertEquals(5, v.size());
-                        for (int a=0; a<5; a++) {
-                            double value = v.get(a).getAsDouble();
-                            assertTrue(Double.isFinite(value));
-                            assertTrue(a<3 ? Math.abs(value)<=1.01 : value>=0 && value<=1,
-                                    name+" component "+a+" = "+value);
-                        }
+    /** RefinedDeviceBakedModel asks for a slice of every member of each size, and the renderer for each core layer. */
+    @Test void quantumCubeHasASliceForEveryMemberAndEachCoreLayer() throws Exception {
+        var names = new java.util.ArrayList<String>(java.util.List.of("quantum_cube_core_centre", "quantum_cube_core_outer",
+                "quantum_cube_core_inner"));
+        for (int edge = 3; edge <= 5; edge++) for (int x = 0; x < edge; x++) for (int y = 0; y < edge; y++)
+            for (int z = 0; z < edge; z++) names.add("quantum_cube_" + edge + "_" + x + y + z);
+        int drawn = 0;
+        for (var name : names) {
+            try (var input = getClass().getResourceAsStream("/assets/ae2federation/models/block/" + name + ".json")) {
+                assertNotNull(input, name);
+                var model = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8)).getAsJsonObject();
+                assertEquals("ae2federation:block/quantum_cube/quantum_cube", model.getAsJsonObject("textures").get("0").getAsString());
+                for (var element : model.getAsJsonArray("elements")) {
+                    for (var corner : new String[]{"from", "to"}) for (var c : element.getAsJsonObject().getAsJsonArray(corner)) {
+                        assertTrue(c.getAsDouble() >= -16 && c.getAsDouble() <= 32, name);
                     }
+                    drawn++;
                 }
             }
         }
+        assertTrue(drawn > 0);
     }
     @Test void standaloneBlocksHaveNativeCubeFacesAndOpaqueDedicatedTextures() throws Exception {
         for (var name : new String[]{"quantum_cube"}) {
@@ -57,7 +56,7 @@ final class RefinedDeviceResourcesTest {
      * The converter's blockstate picks exactly one model for every state: the artist's converter when unformed and as a
      * 1x1x2 rear member, the artist's head as the front member, a slice of the artist's 2x2 model for a member with one
      * connection on each axis across its facing and at least one along it, and the converter (only its particle) for
-     * any other member, whose look is the 3x3x6 Blender mesh.
+     * any other member, which draws its slice of the 3x3x4 model chosen by position.
      */
     @Test void converterStatesPickTheArtistsModels() throws Exception {
         com.google.gson.JsonArray parts;

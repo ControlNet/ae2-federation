@@ -1,0 +1,118 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "cutout",
+  "textures": {
+    "0": "ae2federation:block/quantum_cube/quantum_cube",
+    "particle": "ae2federation:block/quantum_cube/quantum"
+  },
+  "elements": [
+    {
+      "name": "Jacket",
+      "from": [
+        2.0,
+        2.0,
+        0
+      ],
+      "to": [
+        14.0,
+        14.0,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            5.75,
+            1.5,
+            7.75,
+            3.0
+          ],
+          "texture": "#0",
+          "rotation": 90
+        },
+        "down": {
+          "uv": [
+            8.75,
+            0.75,
+            10.75,
+            2.25
+          ],
+          "texture": "#0",
+          "rotation": 90
+        },
+        "west": {
+          "uv": [
+            10.75,
+            0.75,
+            12.75,
+            2.25
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            3.75,
+            1.5,
+            5.75,
+            3.0
+          ],
+          "texture": "#0"
+        }
+      }
+    },
+    {
+      "name": "Spine",
+      "from": [
+        10.0,
+        10.0,
+        0
+      ],
+      "to": [
+        16.0,
+        16.0,
+        16
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            2.25,
+            3.0,
+            4.25,
+            3.75
+          ],
+          "texture": "#0",
+          "rotation": 90,
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            8.25,
+            2.25,
+            10.25,
+            3.0
+          ],
+          "texture": "#0",
+          "rotation": 90
+        },
+        "west": {
+          "uv": [
+            10.25,
+            2.25,
+            12.25,
+            3.0
+          ],
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            0.25,
+            3.0,
+            2.25,
+            3.75
+          ],
+          "texture": "#0",
+          "cullface": "east"
+        }
+      }
+    }
+  ]
+}

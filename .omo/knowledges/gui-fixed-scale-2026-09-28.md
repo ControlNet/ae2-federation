@@ -20,8 +20,9 @@
 
 - `client/FederationGuiScale` switches the window's own GUI scale while a Federation screen is shown.
   - `ScreenEvent.Opening` sets it before the screen initialises.
-  - `RenderFrameEvent.Pre` re-applies it every frame, because vanilla resets it on resize and from the options
-    screen. It restores the option's scale when another screen, or no screen, is shown.
+  - `RenderFrameEvent.Pre` re-applies it every frame while a Federation screen is shown, because vanilla resets it on
+    resize. The option's scale is restored once when another screen, or no screen, replaces a Federation screen; other
+    screens are then left alone (see "Other mods' scales" below).
 - A screen counts as a Federation screen when its `ModularUIContainerScreen` menu's `modularUI` implements
   `FederationGuiScale.Fixed`.
   - The holder builds a local `FederationModularUI` class. A local class cannot use captured locals in `super(...)`,
@@ -63,3 +64,17 @@
 - The topology graph now fits again when its viewport size changes. Before this, it only fitted once after
   opening, so shrinking the window left the cards outside the visible area. The narrow-layout tests caught this:
   a card click missed.
+
+## Other mods' scales (2026-12-17, issue #11)
+
+- Up to 0.0.9 the frame hook held every screen at the option's scale and called `screen.resize()` when it differed.
+  FancyMenu sets a layout's `setscale` in its screen init and rebuilds its layout around `Minecraft.resizeDisplay`, not
+  around `Screen.resize`. Our direct call therefore brought the vanilla title screen widgets back over its layout.
+- It shows only when the player's scale differs from the layout's. ATM10 sets the option to 2 on first start
+  (`default_gui_scale` in `config/fancymenu/options.txt`) and its title screen uses 2 as well, so a fresh install looks
+  fine until the player picks another scale.
+- Now only Federation screens are held. UI scenario `ui.other-screen-scale` covers it:
+  `xvfb-run ./gradlew :neoforge-1.21.1:runUiTestClient -PfederationUiSelection=ui.other-screen-scale
+  -PfederationUiOutputDir=<absolute dir>`.
+- Checked in game with FancyMenu 3.11.1 and ATM10's `config/fancymenu`, window resized both ways:
+  `build/gui-scale-issue-11-check/before-after.png`.

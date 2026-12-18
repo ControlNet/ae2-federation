@@ -2,9 +2,10 @@ package space.controlnet.ae2federation.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,6 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Quaternionf;
 import space.controlnet.ae2federation.bundle.BundleBeam;
 import space.controlnet.ae2federation.power.PowerRegistration;
@@ -19,7 +21,7 @@ import space.controlnet.ae2federation.quantum.QuantumRegistration;
 import space.controlnet.ae2federation.router.FederationCableBlockEntity;
 import space.controlnet.ae2federation.router.RouterBlock;
 
-/** Only moving core layers and optical carriers are drawn each frame; the chassis stays in chunk meshes. */
+/** Only the Quantum Cube's turning core and the optical carriers are drawn each frame; the bodies stay in chunk meshes. */
 public final class RefinedDeviceRenderer<T extends BlockEntity> implements BlockEntityRenderer<T> {
     public static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(PowerRegistration.BEAM_CONVERTER_BLOCK_ENTITY.get(),c -> new RefinedDeviceRenderer<>());
@@ -41,17 +43,19 @@ public final class RefinedDeviceRenderer<T extends BlockEntity> implements Block
         stack.pushPose();
         stack.translate(centre.x-pos.getX(),centre.y-pos.getY(),centre.z-pos.getZ());
         if (!body.laser()) {
-            float radius=(body.section()+2)/4f;
-            stack.pushPose(); stack.scale(radius,radius,radius);
+            // The core is drawn for the 4x4x4 body: 0.75 of it in a 3x3x3, 1.25 in a 5x5x5.
+            float scale=(body.section()+2)/4f;
+            stack.pushPose(); stack.scale(scale,scale,scale);
             float angle=((level.getGameTime()%160)+partialTick)*(float)(2*Math.PI/160);
-            drawCore("core-centre",stack,buffers,light,overlay);
-            for (var layer:new String[]{"outer","inner"}) {
+            var models=Minecraft.getInstance().getModelManager();
+            var renderer=Minecraft.getInstance().getBlockRenderer().getModelRenderer();
+            for (int layer=0;layer<RefinedDeviceBakedModel.CORE.size();layer++) {
                 stack.pushPose();
-                // Blender XYZ Euler, converted from Z-up to Minecraft Y-up.
-                stack.mulPose(Axis.YP.rotation(layer.equals("outer") ? angle : -angle));
-                stack.mulPose(Axis.ZP.rotation(-.12f));
-                stack.mulPose(Axis.XP.rotation(layer.equals("outer") ? .12f : -.25f));
-                drawCore("core-"+layer,stack,buffers,light,overlay);
+                stack.mulPose(Axis.YP.rotation(layer==0 ? 0 : layer==1 ? angle : -angle));
+                stack.translate(-.5,-.5,-.5);
+                renderer.renderModel(stack.last(),buffers.getBuffer(Sheets.cutoutBlockSheet()),null,
+                        models.getModel(RefinedDeviceBakedModel.CORE.get(layer)),1,1,1,LightTexture.FULL_BRIGHT,overlay,
+                        ModelData.EMPTY,Sheets.cutoutBlockSheet());
                 stack.popPose();
             }
             stack.popPose();
@@ -152,19 +156,6 @@ public final class RefinedDeviceRenderer<T extends BlockEntity> implements Block
             if (beam.length()>0) return null;
         }
         return null;
-    }
-    private static void drawCore(String name,PoseStack stack,MultiBufferSource buffers,int light,int overlay) {
-        for (int pass=0;pass<2;pass++) {
-            var out=buffers.getBuffer(pass==0 ? RenderType.entityCutoutNoCull(RefinedDeviceAssets.SURFACE_FILE)
-                    : RenderType.entityTranslucentEmissive(RefinedDeviceAssets.EMISSION_FILE));
-            for (var quad:RefinedDeviceAssets.mesh(name)) {
-                var n=quad.normal();
-                for (var v:quad.vertices()) out.addVertex(stack.last(),(float)v.x(),(float)v.y(),(float)v.z())
-                        .setColor(255,255,255,255).setUv((float)v.u(),(float)v.v()).setOverlay(overlay)
-                        .setLight(pass==0 ? light : LightTexture.FULL_BRIGHT)
-                        .setNormal(stack.last(),(float)n[0],(float)n[1],(float)n[2]);
-            }
-        }
     }
     private static void beam(PoseStack stack,MultiBufferSource buffers,Vec3 start,Vec3 end,int side,long tick,
             float partialTick,CableBeamStyle style) {

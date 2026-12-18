@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "cutout",
+  "textures": {
+    "0": "ae2federation:block/beam_converter/huge_beam_converter",
+    "particle": "ae2federation:block/beam_converter/beam_converter_side"
+  },
+  "elements": []
+}

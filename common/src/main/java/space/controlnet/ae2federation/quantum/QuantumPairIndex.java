@@ -15,7 +15,7 @@ import space.controlnet.ae2federation.power.CableCrossSection;
  * The formed, loaded Quantum Cubes of a server by pair id. A pair links when exactly two cubes of one id are loaded and
  * they are the same size; a pair id of 0 is no pair. Each bound cube also names where its partner was bound, so a
  * copied cube (creative pick-block, {@code /clone}) cannot break the pair it copies, and a cube whose partner was
- * bound elsewhere while it was unloaded is found out once both are loaded: both are {@link #stale}.
+ * bound elsewhere while it was unloaded is found out once both are loaded ({@link #copy}, {@link #partnerRebound}).
  */
 public final class QuantumPairIndex {
     /**
@@ -124,14 +124,6 @@ public final class QuantumPairIndex {
         if (partner == null) return new Status(Status.Kind.PARTNER_NOT_LOADED, null);
         if (partner.section() != cube.section()) return new Status(Status.Kind.WRONG_SIZE, null);
         return new Status(Status.Kind.LINKED, partner);
-    }
-
-    /**
-     * Whether the cube holds a pair that no longer exists, so its pair id should be cleared: it is
-     * {@linkplain #partnerRebound partnerRebound} or a {@linkplain #copy copy}.
-     */
-    public boolean stale(Cube cube) {
-        return partnerRebound(cube) || copy(cube);
     }
 
     /**

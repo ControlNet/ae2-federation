@@ -17,6 +17,7 @@ public final class NeoForgeClientEntrypoint {
         modBus.addListener(space.controlnet.ae2federation.client.CableBakedModel::bake);
         modBus.addListener(space.controlnet.ae2federation.client.DeviceStructureBakedModel::bake);
         modBus.addListener(space.controlnet.ae2federation.client.FacePlateBakedModel::bake);
+        modBus.addListener(space.controlnet.ae2federation.client.RefinedDeviceBakedModel::registerSlices);
         modBus.addListener(space.controlnet.ae2federation.client.RefinedDeviceBakedModel::bake);
         modBus.addListener(space.controlnet.ae2federation.client.FederationComputationModel::bake);
         space.controlnet.ae2federation.compat.neoecoae.FederationComputationLooks.registerRepaint(bounds ->

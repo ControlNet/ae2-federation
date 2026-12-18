@@ -14,19 +14,21 @@ validator in `tools/visual` are adapted from the supplied website v07 `scripts/b
   edit the approved source/version selection or the generator, then regenerate. The Router, Pattern Provider, Processing
   Endpoint and Bridge models and textures are drawn by hand in Blockbench (artist update, 2026-10-07) and edited
   directly; the generator no longer writes them. Language files are independently maintained.
-- **ME Federation Beam Converter.** 1x1x2 and 2x2x3 use the artist's Blockbench models. The 3x3x6 body
-  keeps the open laser design from Blender, exported to `device_meshes/laser-3.json`
-  and the shared pixel atlas in `textures/block/refined_devices/`. `RefinedDeviceBakedModel` clips its static geometry
-  into individual chunk members. Standalone blocks and inventory items have dedicated 16px native cube textures;
+- **ME Federation Beam Converter.** 1x1x2 and 2x2x3 use the artist's Blockbench models, 3x3x4 a Blockbench model
+  drawn by Codex (`huge_beam_converter.bbmodel`, 2026-12-18) until the artist replaces it. The exporter cuts the larger
+  bodies into one-block slices; `RefinedDeviceBakedModel` gives each member its slice. Standalone blocks and inventory items have dedicated 16px native cube textures;
   the creative variant uses purple accents and internal light. The rear face alone accepts FE. See [runtime integration](refined-device-runtime.md).
 - **The ME Federation Beam Former: all three sizes drawn.** The artist's Blockbench projects
   (`tools/blockbench/projects/{,large_,huge_}beam_emitter.bbmodel`, textures in `textures/block/beam_emitter/`) become
   the 1x1 model, the four 2x2 member models and the nine 3x3 member models through
   `tools/blockbench/export_beam_former_models.py`, with a multipart blockstate that picks each member's piece. Edit the
   projects, then rerun the exporter; `tools/visual/validate_assets.py` fails on a stale export.
-- **ME Federation Quantum Cube.** Three open frame sizes use the same source teal pixel artwork, with a dynamic
-  22/12-fragment core. The static geometry lives in chunk meshes and only the core and carriers use a block entity
-  renderer. Old violet placeholder tiles and their generator have been retired.
+- **ME Federation Quantum Cube.** Blockbench models drawn by Codex (2026-12-18) until the artist replaces them: a
+  heavy frame per size (`tools/blockbench/projects/quantum_cube_{3,4,5}.bbmodel`) and a core with a still centre and
+  two layers that turn opposite ways (`quantum_cube_core.bbmodel`), on one 128px sheet in `textures/block/quantum_cube/`.
+  `tools/blockbench/export_quantum_cube_models.py` cuts each size into one model per block; `RefinedDeviceBakedModel`
+  gives each member the model for its offset from the body's lowest block, and only the core and carriers use a block
+  entity renderer. Edit the projects, then rerun the exporter; `tools/visual/validate_assets.py` fails on a stale export.
 - `tools/visual/pixi.toml` and `pixi.lock`: approved development environment (Python/Pillow/fontTools). The optional game
   inspection tools use PortableMC and python-xlib in the same environment. None is a runtime mod dependency.
 - `tools/visual/build_canvas_font.py`: cuts the topology canvas's Chinese font, `font/canvas_cjk.ttf`, from Droid Sans

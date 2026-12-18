@@ -5,9 +5,7 @@
     "0": "ae2federation:block/beam_converter/beam_converter_back",
     "1": "ae2federation:block/beam_converter/beam_converter_front",
     "2": "ae2federation:block/beam_converter/beam_converter_side",
-    "particle": "ae2federation:block/beam_converter/beam_converter_side",
-    "surface": "ae2federation:block/refined_devices/surface",
-    "emission": "ae2federation:block/refined_devices/emission"
+    "particle": "ae2federation:block/beam_converter/beam_converter_side"
   },
   "elements": [
     {
