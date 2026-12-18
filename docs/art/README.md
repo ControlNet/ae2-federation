@@ -23,9 +23,12 @@ validator in `tools/visual` are adapted from the supplied website v07 `scripts/b
   the 1x1 model, the four 2x2 member models and the nine 3x3 member models through
   `tools/blockbench/export_beam_former_models.py`, with a multipart blockstate that picks each member's piece. Edit the
   projects, then rerun the exporter; `tools/visual/validate_assets.py` fails on a stale export.
-- **ME Federation Quantum Cube.** Three open frame sizes use the same source teal pixel artwork, with a dynamic
-  22/12-fragment core. The static geometry lives in chunk meshes and only the core and carriers use a block entity
-  renderer. Old violet placeholder tiles and their generator have been retired.
+- **ME Federation Quantum Cube.** Blockbench models drawn by Codex (2026-12-18) until the artist replaces them: a
+  heavy frame per size (`tools/blockbench/projects/quantum_cube_{3,4,5}.bbmodel`) and a core with a still centre and
+  two layers that turn opposite ways (`quantum_cube_core.bbmodel`), on one 128px sheet in `textures/block/quantum_cube/`.
+  `tools/blockbench/export_quantum_cube_models.py` cuts each size into one model per block; `RefinedDeviceBakedModel`
+  gives each member the model for its offset from the body's lowest block, and only the core and carriers use a block
+  entity renderer. Edit the projects, then rerun the exporter; `tools/visual/validate_assets.py` fails on a stale export.
 - `tools/visual/pixi.toml` and `pixi.lock`: approved development environment (Python/Pillow/fontTools). The optional game
   inspection tools use PortableMC and python-xlib in the same environment. None is a runtime mod dependency.
 - `tools/visual/build_canvas_font.py`: cuts the topology canvas's Chinese font, `font/canvas_cjk.ttf`, from Droid Sans

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "cutout",
+  "textures": {
+    "0": "ae2federation:block/quantum_cube/quantum_cube",
+    "particle": "ae2federation:block/quantum_cube/quantum"
+  },
+  "elements": []
+}

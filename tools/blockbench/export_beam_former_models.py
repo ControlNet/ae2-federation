@@ -62,11 +62,14 @@ def export_elements(model, clip=None, offset=(0, 0, 0)):
             lo, hi = clip
             axes = range(len(lo))
             if any(rot):
-                # Rotated parts (about z) go whole to the member that holds their rotated centre.
-                cx, cy = (fr[0] + to[0]) / 2 - origin[0], (fr[1] + to[1]) / 2 - origin[1]
-                a = math.radians(rot[2])
-                centre = (origin[0] + cx * math.cos(a) - cy * math.sin(a),
-                          origin[1] + cx * math.sin(a) + cy * math.cos(a), (fr[2] + to[2]) / 2)
+                # Rotated parts (about one axis) go whole to the member that holds their rotated centre.
+                axis = next(i for i, r in enumerate(rot) if r)
+                p, q = (axis + 1) % 3, (axis + 2) % 3
+                centre = [(f + t) / 2 for f, t in zip(fr, to)]
+                cp, cq = centre[p] - origin[p], centre[q] - origin[q]
+                a = math.radians(rot[axis])
+                centre[p] = origin[p] + cp * math.cos(a) - cq * math.sin(a)
+                centre[q] = origin[q] + cp * math.sin(a) + cq * math.cos(a)
                 if not all(lo[i] <= centre[i] < hi[i] for i in axes):
                     continue
             else:
