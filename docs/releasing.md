@@ -71,6 +71,9 @@ JAR has no such record is not ready; the required manifest GameTests do not repl
 
 Write these into the player-facing release notes of the release they first ship in:
 
+- **0.0.10:** operating power is on by default (`power.requireOperatingPower`). Federation domains from 0.0.9
+  stop until a matching Beam Converter is fed FE; `requireOperatingPower = false` keeps 0.0.9's behaviour. ExpandedAE
+  older than 2.1.2 is refused at startup. The 3x3x4 Beam Converter and the Quantum Cube ship with temporary art.
 - **0.0.9:** statistics use game time instead of wall-clock time. Old statistics history and pinned statistics
   items are reset on upgrade; they are not migrated. Network rules, stored items and crafting patterns are not
   part of this statistics reset.
