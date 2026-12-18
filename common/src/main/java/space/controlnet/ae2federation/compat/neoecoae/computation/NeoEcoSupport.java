@@ -11,6 +11,7 @@ import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
  * screen calls Neo ECO's public GUI API directly, and 21.2.15 changed it (MultiblockBuilderUI.Config gained the
  * multiblock definition), so an older Neo ECO would crash the server when the controller is opened (owner, 2026-11-24:
  * drop older versions rather than call both APIs). A pack with an older version still loads, without these blocks.
+ * Neo ECO 21.3 works too: of what this package calls, it moved only the byte formatter ({@link NeoEcoBytes}).
  */
 public final class NeoEcoSupport {
     public static final String MOD_ID = "neoecoae";
@@ -29,6 +30,11 @@ public final class NeoEcoSupport {
     /** Whether N1 registers: on Neo ECO Prototype's C1, beside a Neo ECO this package supports. */
     public static boolean prototypeAvailable() {
         return available() && loaded(PROTOTYPE_MOD_ID, PROTOTYPE_MINIMUM);
+    }
+
+    /** Whether the loaded Neo ECO is {@code version} or later. */
+    static boolean loadedAtLeast(String version) {
+        return loaded(MOD_ID, version);
     }
 
     /** Whether {@code version} is {@code minimum} or later, as NeoForge compares mod versions. */

@@ -3,7 +3,6 @@ package space.controlnet.ae2federation.compat.neoecoae.computation;
 import appeng.client.Point;
 import appeng.client.gui.Icon;
 import appeng.client.gui.widgets.Scrollbar;
-import cn.dancingsnow.neoecoae.crafting.display.format.NEByteFormatter;
 import cn.dancingsnow.neoecoae.gui.common.GuideButton;
 import cn.dancingsnow.neoecoae.gui.common.HostElements;
 import cn.dancingsnow.neoecoae.gui.common.HostSideButtonBar;
@@ -260,8 +259,8 @@ final class EcoComputationPanel extends BindableValue<CompoundTag> {
                 Math.round(x + ALIAS_X + ALIAS_WIDTH - 1), Math.round(y + ALIAS_Y + ALIAS_HEIGHT - 1), 0xFF17141E);
         metric(context, font, "compute", HostText.ae2Amount(value.getLong("computeUsed")) + " / "
                 + HostText.ae2Amount(value.getLong("compute")) + " CU", x, y + COMPUTE_Y);
-        metric(context, font, "bandwidth", NEByteFormatter.format(value.getLong("bandwidthUsed")) + "/s / "
-                + NEByteFormatter.format(value.getLong("bandwidth")) + "/s", x, y + BANDWIDTH_Y);
+        metric(context, font, "bandwidth", NeoEcoBytes.format(value.getLong("bandwidthUsed")) + "/s / "
+                + NeoEcoBytes.format(value.getLong("bandwidth")) + "/s", x, y + BANDWIDTH_Y);
         metric(context, font, "installations", HostText.ae2Amount(rows.size()) + " / "
                 + HostText.ae2Amount(value.getLong("installations")), x, y + INSTALLATIONS_Y);
         context.graphics.fill((int) x + 13, (int) y + DIVIDER_Y, (int) x + 162, (int) y + DIVIDER_Y + 1, 0xFF484252);
@@ -282,7 +281,7 @@ final class EcoComputationPanel extends BindableValue<CompoundTag> {
                     y + DIVIDER_Y + 15, Math.max(0, 145 - triggerWidth), 0.8F, HostText.MUTED);
             text(context, font, trigger, x + 162 - triggerWidth, y + DIVIDER_Y + 15, triggerWidth, 0.8F,
                     HostText.PRIMARY);
-            text(context, font, chosen.compute() + " CU · " + NEByteFormatter.format(chosen.bandwidth()) + "/s",
+            text(context, font, chosen.compute() + " CU · " + NeoEcoBytes.format(chosen.bandwidth()) + "/s",
                     x + 13, y + DIVIDER_Y + 27, 149, 0.8F, HostText.VALUE);
         }
         for (int row = 0; row < ROWS && offset + row < rows.size(); row++) {
@@ -299,7 +298,7 @@ final class EcoComputationPanel extends BindableValue<CompoundTag> {
         icon(context, Icon.S_PROCESSOR, x + 2, y + 9);
         fittedText(context, font, HostText.ae2Amount(row.compute()), x + 14, y + 13, 12, 0.666F, color);
         icon(context, Icon.S_STORAGE, x + 27, y + 9);
-        fittedText(context, font, NEByteFormatter.format(row.bandwidth()) + "/s", x + 39, y + 13, 26, 0.666F, color);
+        fittedText(context, font, NeoEcoBytes.format(row.bandwidth()) + "/s", x + 39, y + 13, 26, 0.666F, color);
     }
 
     /** A small button in AE2's colours, as the board draws it. */
