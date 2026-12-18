@@ -325,3 +325,43 @@ visual resource validation, and no `beam_converter` or `quantum_cube` resource e
 Evidence (Git-ignored): `build/release-0.0.9/` in the primary workspace contains `inputs.json`, the tested JAR,
 server/client logs, build and GameTest logs, guide log, copied fixture, input driver and screenshots. This run covers
 the described production flow; it is not a soak or a full modpack playthrough.
+
+## Cross-dimension production run: 0.0.10 release JAR (2026-12-18)
+
+The release candidate `release/v0.0.10` at `585ff5c6` passed the production run on 2026-12-18 (UTC). The binary is
+`ae2federation-0.0.10.jar`, SHA-256 `dafa76db3de088fb1526320caa0e35e23aa5633a5feeffeae3fb3a2087c79c4e`. Server and
+client load this JAR plus AE2 19.2.17, GuideME 21.1.1 and LDLib2 2.2.34, with the dependency hashes in the 0.0.7
+table above. Runtime: NeoForge 21.1.250, Java 21.0.12.1. Neither loads a testmod.
+
+The server started from the 0.0.9 run's install, including its `config/ae2federation-server.toml`, which has no
+`[power]` section. The 0.0.7 fixture was placed once in a fresh world at the documented coordinates. An offline client
+on loopback, rendered under Xvfb and driven through XTEST, did the mapping and both terminal orders. Console commands
+placed and inspected the fixture, moved the player, controlled chunk tickets, changed the config between runs and
+saved or stopped the server.
+
+1. Upgrade: on first start the server added `[power]` to the old config with `requireOperatingPower = true`. With no
+   Beam Converter, the domain screen showed the domain stopped: dark red graph, 0 links, a red Power gauge at 0 %.
+2. The fixture has no FE source (AE2 makes none), so the server was stopped, `requireOperatingPower` set to `false`,
+   and the rest of the run used that config. The domain then ran.
+3. The Provider lists both Endpoints at `203, 70, 205`, the nether one marked `Nether`. **Map #0 here** maps pattern
+   #0 to it.
+4. A terminal order for 8 stone. At the second smelt (08:07:41) the nether ticket was removed; `execute in
+   minecraft:the_nether unless loaded 203 70 205` confirmed the unload at 08:07:55. The CPU waited for 6 stone, and the
+   Provider kept its `→1` count and the `Nether` return row. The ticket was added back at 08:08:27; the job ended by
+   08:09:25 with exactly 8 smelts. The furnace holds only coal, the subnet cell is empty, the source cell holds 8
+   cobblestone and 8 stone, and the CPU is idle.
+5. `save-all flush` and `stop`. After a restart on the same world the mapping and the stock were unchanged. A second
+   order for 8 stone, with no remapping, ended at 08:12:36 with 16 smelts in total: 16 stone and no cobblestone in the
+   source, an empty subnet cell and an idle CPU.
+6. The domain screen shows both networks across dimensions and the nether Endpoint. The statistics page shows history
+   across the restart and greys out the Federation power card while the rule is off.
+7. The final `stop` exited 0. The three server logs and the client logs have no ERROR or exception lines. A separate
+   guide client compiled all 34 Federation pages without PageCompiler warnings.
+
+Other release checks passed: the strict build with 829 JUnit tests, the 337-test manifest batch, the release archive
+tests and inspection, and visual resource validation. Unlike 0.0.9, this JAR includes the Beam Converter and Quantum
+Cube.
+
+Evidence (Git-ignored): `build/release-0.0.10/` in the primary workspace holds the tested JAR, server, client and guide
+logs, the fixture copy, the input driver and the screenshots. This run covers the production flow above; it is not a
+soak or a full modpack playthrough.

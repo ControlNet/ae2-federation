@@ -10,7 +10,8 @@ import space.controlnet.ae2federation.client.policy.FixedGuiScale;
 
 /**
  * Keeps Federation screens at {@link FixedGuiScale} whatever the player's GUI scale option is, and gives the option
- * back as soon as another screen, or none, is shown.
+ * back once when another screen, or none, replaces one. Every other screen's scale is left alone, since other mods set
+ * their own, as FancyMenu's layouts do.
  *
  * <p>The window's own scale is switched rather than scaling the pose: mouse events, tooltips, scissor boxes and the
  * UI test driver then all agree on one logical coordinate space. This is the same space vanilla uses; only the
@@ -21,36 +22,42 @@ public final class FederationGuiScale {
     public interface Fixed {
     }
 
+    /** Whether the window has the scale of a Federation screen. */
+    private static boolean applied;
+
     private FederationGuiScale() {
     }
 
-    /** Before the screen is initialised, so its first layout already has the fixed logical size. */
+    /** Before the screen is initialised, so its first layout already has the right logical size. */
     public static void onOpening(ScreenEvent.Opening event) {
-        var minecraft = Minecraft.getInstance();
-        var window = minecraft.getWindow();
-        window.setGuiScale(desiredScale(minecraft, event.getNewScreen()));
+        apply(Minecraft.getInstance(), event.getNewScreen());
     }
 
     /**
-     * Every frame, because vanilla recomputes the scale from the option on window resizes and when the options screen
-     * changes it; a Federation screen takes its own back on the next frame.
+     * Every frame, because vanilla recomputes the scale from the option on window resizes, and a Federation screen then
+     * takes its own back; closing to no screen fires no opening event, so the option's scale returns here.
      */
     public static void onFrame(RenderFrameEvent.Pre event) {
         var minecraft = Minecraft.getInstance();
+        if (!apply(minecraft, minecraft.screen) || minecraft.screen == null) return;
         var window = minecraft.getWindow();
-        int desired = desiredScale(minecraft, minecraft.screen);
-        if (window.getGuiScale() == desired) return;
+        minecraft.screen.resize(minecraft, window.getGuiScaledWidth(), window.getGuiScaledHeight());
+    }
+
+    /** Gives the window the scale for a screen, if it is a Federation screen or replaces one; whether that changed it. */
+    private static boolean apply(Minecraft minecraft, @Nullable Screen screen) {
+        boolean fixed = isFixed(screen);
+        if (!fixed && !applied) return false;
+        applied = fixed;
+        var window = minecraft.getWindow();
+        int desired = fixed ? FixedGuiScale.forFramebuffer(window.getWidth(), window.getHeight())
+                : window.calculateScale(minecraft.options.guiScale().get(), minecraft.isEnforceUnicode());
+        if (window.getGuiScale() == desired) return false;
         window.setGuiScale(desired);
-        if (minecraft.screen != null) minecraft.screen.resize(minecraft, window.getGuiScaledWidth(), window.getGuiScaledHeight());
+        return true;
     }
 
     static boolean isFixed(@Nullable Screen screen) {
         return screen instanceof ModularUIContainerScreen container && container.getMenu().modularUI instanceof Fixed;
-    }
-
-    private static int desiredScale(Minecraft minecraft, @Nullable Screen screen) {
-        var window = minecraft.getWindow();
-        return isFixed(screen) ? FixedGuiScale.forFramebuffer(window.getWidth(), window.getHeight())
-                : window.calculateScale(minecraft.options.guiScale().get(), minecraft.isEnforceUnicode());
     }
 }

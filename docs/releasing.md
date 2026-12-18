@@ -4,7 +4,7 @@ This repository follows the same branch convention as `ControlNet/minecraft-matr
 
 | Branch | Purpose | CI |
 | --- | --- | --- |
-| `master` | Published versions | Build, test, and publish a new version to GitHub Releases, Modrinth, and CurseForge |
+| `master` | Published versions | Build, test, and publish a new version to GitHub Releases and CurseForge |
 | `dev` | Integration for the next version | Build and test |
 | `feature/*` | Changes based on `dev`; merge back into `dev` | Build and test |
 | `release/vX.Y.Z` | Release preparation based on `dev`; merge into `master` and back into `dev` | Build and test |
@@ -34,7 +34,7 @@ GitHub Release. Published versions remain available from GitHub Releases.
 
 The first version is **0.0.1**, targeting Minecraft **1.21.1 / NeoForge**.
 
-Set `mod_version` in `gradle.properties`, and set `release_channel` to `alpha`, `beta`, or `release` for Modrinth and CurseForge. Gradle expands it into production and testmod metadata; archive verification also reads this property. Do not edit generated files. Development branches may use a suffix such as `0.0.2-dev`, but a release on `master` must use `MAJOR.MINOR.PATCH`.
+Set `mod_version` in `gradle.properties`, and set `release_channel` to `alpha`, `beta`, or `release` for CurseForge. Gradle expands it into production and testmod metadata; archive verification also reads this property. Do not edit generated files. Development branches may use a suffix such as `0.0.2-dev`, but a release on `master` must use `MAJOR.MINOR.PATCH`.
 
 The release workflow creates `vX.Y.Z` automatically. Do not manually tag as part of the normal release flow. Versions must increase numerically. A later commit with the same published version runs checks without publishing again.
 
@@ -71,6 +71,9 @@ JAR has no such record is not ready; the required manifest GameTests do not repl
 
 Write these into the player-facing release notes of the release they first ship in:
 
+- **0.0.10:** operating power is on by default (`power.requireOperatingPower`). Federation domains from 0.0.9
+  stop until a matching Beam Converter is fed FE; `requireOperatingPower = false` keeps 0.0.9's behaviour. ExpandedAE
+  older than 2.1.2 is refused at startup. The 3x3x4 Beam Converter and the Quantum Cube ship with temporary art.
 - **0.0.9:** statistics use game time instead of wall-clock time. Old statistics history and pinned statistics
   items are reset on upgrade; they are not migrated. Network rules, stored items and crafting patterns are not
   part of this statistics reset.
@@ -82,7 +85,7 @@ Write these into the player-facing release notes of the release they first ship 
 
 ## Publish
 
-**Pushing the release merge to `master` publishes to GitHub, Modrinth, and CurseForge automatically once CI passes.** Run these commands when the release is ready:
+**Pushing the release merge to `master` publishes to GitHub and CurseForge automatically once CI passes.** Run these commands when the release is ready:
 
 ```bash
 git switch master
@@ -98,12 +101,10 @@ For subsequent releases, use the same sequence with the next version. For hotfix
 
 ## Release automation
 
-The **Release** workflow runs on pushes to `master` and can be rerun manually on `master`. GitHub publication uses the built-in `GITHUB_TOKEN`; only that job receives `contents: write`. Modrinth and CurseForge need these repository secrets:
+The **Release** workflow runs on pushes to `master` and can be rerun manually on `master`. GitHub publication uses the built-in `GITHUB_TOKEN`; only that job receives `contents: write`. CurseForge needs these repository secrets:
 
 | Secret | Value |
 | --- | --- |
-| `MODRINTH_TOKEN` | Modrinth personal access token with *Read projects*, *Read versions*, and *Create versions* |
-| `MODRINTH_PROJECT_ID` | Modrinth project ID (`orso4Dml`) |
 | `CURSEFORGE_TOKEN` | CurseForge upload API token |
 | `CURSEFORGE_PROJECT_ID` | CurseForge project ID (`1713078`) |
 
@@ -122,20 +123,21 @@ After the build, unit tests, archive validation, and all required manifest GameT
 - `ae2federation-neoforge-1.21.1-0.0.1-sources.jar` — source code for developers.
 - `SHA256SUMS.txt` — checksums for both files.
 
-After the GitHub Release is published, the same binary JAR is uploaded to Modrinth and CurseForge with the tags of the manually published 0.0.1 files, plus the Java 21 tag on CurseForge:
+After the GitHub Release is published, the same binary JAR is uploaded to CurseForge with the tags of the manually published 0.0.1 file, plus the Java 21 tag:
 
-| | Modrinth | CurseForge |
-| --- | --- | --- |
-| Channel | `release_channel` | `release_channel` |
-| Minecraft | `1.21.1` | `1.21.1` (Minecraft 1.21 type) |
-| Loader | NeoForge | NeoForge |
-| Environment | Client and server | Client, Server |
-| Java | — | Java 21 |
-| Dependencies | Applied Energistics 2, LDLib (required) | — |
+| | CurseForge |
+| --- | --- |
+| Channel | `release_channel` |
+| Minecraft | `1.21.1` (Minecraft 1.21 type) |
+| Loader | NeoForge |
+| Environment | Client, Server |
+| Java | Java 21 |
 
-The `platform-preflight` job resolves and validates every tag before a tag or release is created; a missing secret or an ambiguous or missing CurseForge tag stops the release. It uses `tools/platform_release.py`. Run `python3 tools/platform_release.py plan` to print the planned metadata, or `preflight` with the four variables set to check it against the live platforms without uploading. The Modrinth upload is read back and verified. CurseForge moderation may delay the file becoming public.
+Modrinth publishing is off: its job in `release.yml` and its checks in `tools/platform_release.py` are commented out.
 
-Before uploading, each platform job checks whether that platform already has this version: Modrinth by version number (authenticated, so versions under review count), CurseForge by file name in the public file list. An existing version is skipped, so a re-run or a manual dispatch on `master` only uploads what is missing. If the CurseForge list cannot be read, the job fails instead of uploading. A newly uploaded CurseForge file may stay out of the public list until moderation finishes, so prefer **Re-run failed jobs** over a full re-run shortly after an upload.
+The `platform-preflight` job resolves and validates every tag before a tag or release is created; a missing secret or an ambiguous or missing CurseForge tag stops the release. It uses `tools/platform_release.py`. Run `python3 tools/platform_release.py plan` to print the planned metadata, or `preflight` with the two variables set to check it against CurseForge without uploading. CurseForge moderation may delay the file becoming public.
+
+Before uploading, the CurseForge job checks whether CurseForge already has this version, by file name in the public file list. An existing version is skipped, so a re-run or a manual dispatch on `master` only uploads what is missing. If the CurseForge list cannot be read, the job fails instead of uploading. A newly uploaded CurseForge file may stay out of the public list until moderation finishes, so prefer **Re-run failed jobs** over a full re-run shortly after an upload.
 
 Release notes are generated by GitHub. The workflow uploads to a draft first, then publishes it after all uploads succeed. If publishing fails, rerun the failed workflow: it can reuse a tag at the same commit and resume a draft. Existing published releases are left unchanged, and tags are never moved. Do not delete or move a release tag to retry.
 

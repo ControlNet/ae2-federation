@@ -75,6 +75,8 @@ public final class RouterFacePort implements IdentityNeutralNodeOwner {
     private boolean dirty = true;
     /** Look at the neighbour without the caches on the next resolve, in case an event that changed it was missed. */
     private boolean verify;
+    /** Read the neighbour's Federation port without its cache on the next resolve, as the Router's sweep asks. */
+    private boolean sweeping;
     private boolean alive;
 
     public RouterFacePort(BlockPos routerPosition, Direction face, FederationPort routerFederationDomainPort,
@@ -93,8 +95,7 @@ public final class RouterFacePort implements IdentityNeutralNodeOwner {
         alive = true;
         binding = RouterPortBinding.Disconnected.INSTANCE;
         resolveLater();
-        federationCache = BlockCapabilityCache.create(FederationPortCapability.BLOCK, serverLevel, neighborPosition,
-                face.getOpposite(), () -> alive, this::recheck);
+        federationCache = federationCache();
         if (attachesNetworks) {
             nodeHostCache = BlockCapabilityCache.create(AECapabilities.IN_WORLD_GRID_NODE_HOST, serverLevel,
                     neighborPosition, null, () -> alive, this::recheck);
@@ -107,10 +108,7 @@ public final class RouterFacePort implements IdentityNeutralNodeOwner {
             return false;
         }
         dirty = false;
-        var resolved = resolve();
-        var changed = !resolved.equals(binding);
-        binding = resolved;
-        return changed;
+        return rebind(resolve());
     }
 
     /**
@@ -120,11 +118,19 @@ public final class RouterFacePort implements IdentityNeutralNodeOwner {
      * resolves again on the next tick.
      */
     public boolean revalidate() {
-        var resolved = resolve();
-        var changed = !resolved.equals(binding);
-        binding = resolved;
+        var changed = rebind(resolve());
         resolveLater();
         return changed;
+    }
+
+    /**
+     * Takes {@code resolved} as the binding if it differs and reports whether it did. A face that resolves alike keeps
+     * the binding it had, so whoever holds that binding still owns the face's link after a sweep or an idle update.
+     */
+    private boolean rebind(RouterPortBinding resolved) {
+        if (resolved.equals(binding)) return false;
+        binding = resolved;
+        return true;
     }
 
     /**
@@ -138,6 +144,16 @@ public final class RouterFacePort implements IdentityNeutralNodeOwner {
 
     /** Whether the block may link changed, as when its body forms or breaks: resolve again on the next tick. */
     public void markDirty() {
+        resolveLater();
+    }
+
+    /**
+     * The Router's sweep: resolve again on the next tick, reading the neighbour's Federation port as it is now, so a
+     * port the cache missed (or a stale one it kept) is found within one sweep, as a Switch face's node is.
+     */
+    public void sweep() {
+        verifyIfNodeless();
+        sweeping = true;
         resolveLater();
     }
 
@@ -270,10 +286,31 @@ public final class RouterFacePort implements IdentityNeutralNodeOwner {
         node.create(level, routerPosition);
     }
 
+    private BlockCapabilityCache<FederationPort, Direction> federationCache() {
+        return BlockCapabilityCache.create(FederationPortCapability.BLOCK, level, routerPosition.relative(face),
+                face.getOpposite(), () -> alive, this::recheck);
+    }
+
     private RouterPortBinding resolve() {
+        refreshSweptCache();
         syncNode();
         var link = resolveLink();
         return linking.getAsBoolean() ? link : RouterPortBinding.Disconnected.INSTANCE;
+    }
+
+    /**
+     * In a sweep, reads the neighbour's Federation port as it is now, before the face's node and its link both read the
+     * cache: a face that links again then drops its node in the same resolve.
+     */
+    private void refreshSweptCache() {
+        var neighborPosition = routerPosition.relative(face);
+        if (!sweeping || level == null || !level.isLoaded(neighborPosition) || federationCache == null) return;
+        sweeping = false;
+        var current = level.getCapability(FederationPortCapability.BLOCK, neighborPosition, face.getOpposite());
+        if (!java.util.Objects.equals(current, federationCache.getCapability())) {
+            // The cache missed an invalidation: a new one reads the neighbour as it is now from here on.
+            federationCache = federationCache();
+        }
     }
 
     private RouterPortBinding resolveLink() {

@@ -70,11 +70,13 @@ public final class NeoEcoCompatGameTests {
 
     /** Two real jobs share one threading-core anchor without sharing a lifecycle. */
     @GameTest(templateNamespace = "ae2federation_test", template = "harness_native_smoke", timeoutTicks = 600)
+    @FederationOnly("the ledger's watch of the CPU's job")
     public static void computationSharedAnchorLifecycle(GameTestHelper helper) {
         CpuLifecycleAuditScene.sharedAnchor(helper);
     }
 
     @GameTest(templateNamespace = "ae2federation_test", template = "harness_native_smoke", timeoutTicks = 600)
+    @FederationOnly("the ledger's watch of the CPU's job")
     public static void computationCompletedLifecycle(GameTestHelper helper) {
         CpuLifecycleAuditScene.completed(helper);
     }
@@ -87,6 +89,7 @@ public final class NeoEcoCompatGameTests {
 
     /** Real independent ECO CPU cancellation, with delayed output from the explicitly hand-run test machine. */
     @GameTest(templateNamespace = "ae2federation_test", template = "harness_native_smoke", timeoutTicks = 900)
+    @FederationOnly("the ledger after a cancelled job")
     public static void computationSystemCancel(GameTestHelper helper) {
         var scene = new AddonCraftingScene(helper, "ae2:pattern_provider", "minecraft:chest", List.of(), true)
                 .consumerCpuStructure(test -> placeComputationSystem(test, Tier.L4), () -> fitComputationCell(helper, Tier.L4))
@@ -96,6 +99,7 @@ public final class NeoEcoCompatGameTests {
 
     /** Real independent ECO CPU waits for a separately delayed declared byproduct (test-operated machine). */
     @GameTest(templateNamespace = "ae2federation_test", template = "harness_native_smoke", timeoutTicks = 900)
+    @FederationOnly("the ledger's wait for a late byproduct")
     public static void computationSystemDelayedByproduct(GameTestHelper helper) {
         var scene = new AddonCraftingScene(helper, "ae2:pattern_provider", "minecraft:chest", List.of(), true)
                 .consumerCpuStructure(test -> placeComputationSystem(test, Tier.L4), () -> fitComputationCell(helper, Tier.L4))
@@ -105,6 +109,7 @@ public final class NeoEcoCompatGameTests {
 
     /** Real ECO CPU keeps its return debt with the Federation link removed after dispatch. */
     @GameTest(templateNamespace = "ae2federation_test", template = "harness_native_smoke", timeoutTicks = 900)
+    @FederationOnly("the ledger after the Bridge is removed")
     public static void computationSystemDisconnect(GameTestHelper helper) {
         var scene = new AddonCraftingScene(helper, "ae2:pattern_provider", "minecraft:chest", List.of(), true)
                 .consumerCpuStructure(test -> placeComputationSystem(test, Tier.L4), () -> fitComputationCell(helper, Tier.L4))
@@ -126,6 +131,7 @@ public final class NeoEcoCompatGameTests {
 
     /** As {@link #computationSystemFluidReturn}, with the ECO job cancelled before the lava comes back. */
     @GameTest(templateNamespace = "ae2federation_test", template = "harness_native_smoke", timeoutTicks = 900)
+    @FederationOnly("the ledger after a cancelled job")
     public static void computationSystemFluidCancel(GameTestHelper helper) {
         var scene = new AddonCraftingScene(helper, "ae2:pattern_provider", List.of(), AddonCraftingScene.lavaMachine())
                 .consumerCpuStructure(test -> placeComputationSystem(test, Tier.L4), () -> fitComputationCell(helper, Tier.L4))
@@ -152,6 +158,7 @@ public final class NeoEcoCompatGameTests {
                 .consumerCpuStructure(test -> placeComputationSystem(test, Tier.L4), () -> fitComputationCell(helper, Tier.L4))
                 .craftingOnly().requesting(16);
         return scene.checkingAfterJob((order, cpu, provider) -> {
+            if (scene.joined()) return; // One Grid has no projection to batch through.
             var bridge = scene.bridge();
             var consumer = scene.consumerGrid();
             var stone = appeng.api.stacks.AEItemKey.of(net.minecraft.world.item.Items.STONE);
@@ -230,7 +237,7 @@ public final class NeoEcoCompatGameTests {
     static AddonCraftingScene throughput(GameTestHelper helper, boolean joined) {
         var scene = computationOrdering(helper, Tier.L4).requesting(THROUGHPUT_PLANKS);
         if (joined) scene.joinedBeforeOrder();
-        return scene.checkingAfterJob(batches(helper, scene, joined, appeng.api.stacks.AEItemKey.of(
+        return scene.checkingAfterJob(batches(helper, scene, appeng.api.stacks.AEItemKey.of(
                 net.minecraft.world.item.Items.STICK), THROUGHPUT_PLANKS / 2, THROUGHPUT_TICKS, "fast path true"));
     }
 
@@ -243,10 +250,12 @@ public final class NeoEcoCompatGameTests {
     public static void craftingSystemExactOrder(GameTestHelper helper) {
         var scene = computationOrdering(helper, Tier.L4).requesting(THROUGHPUT_PLANKS).submittingWith((grid, plan) -> {
             var cpu = grid.getCraftingService().getCpus().stream()
-                    .filter(candidate -> candidate.getClass().getName().equals(ECO_CPU))
+                    .filter(candidate -> ECO_CPUS.contains(candidate.getClass().getName()))
                     .findFirst().orElseThrow(() -> new IllegalStateException("The consumer has no ECO CPU"));
             try {
-                var exact = Class.forName("cn.dancingsnow.neoecoae.crafting.adapter.ae2.ECOExactCraftingPlan")
+                var exact = NeoEcoScaledDispatch.either(
+                                "cn.dancingsnow.neoecoae.grid.crafting.planner.ae2.ECOExactCraftingPlan",
+                                "cn.dancingsnow.neoecoae.crafting.adapter.ae2.ECOExactCraftingPlan")
                         .getConstructor(appeng.api.networking.crafting.ICraftingPlan.class,
                                 java.math.BigInteger.class)
                         .newInstance(plan, java.math.BigInteger.valueOf(plan.bytes()));
@@ -262,11 +271,14 @@ public final class NeoEcoCompatGameTests {
             }
         });
         var sticks = appeng.api.stacks.AEItemKey.of(net.minecraft.world.item.Items.STICK);
-        helper.succeedWhen(scene.checkingAfterJob(batches(helper, scene, false, sticks, THROUGHPUT_PLANKS / 2,
+        helper.succeedWhen(scene.checkingAfterJob(batches(helper, scene, sticks, THROUGHPUT_PLANKS / 2,
                 THROUGHPUT_TICKS, "fast path true"))::tick);
     }
 
-    private static final String ECO_CPU = "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPU";
+    /** Neo ECO's CPU, and its name in Neo ECO 21.2. */
+    private static final List<String> ECO_CPUS = List.of(
+            "cn.dancingsnow.neoecoae.grid.crafting.execution.cpu.ECOCraftingCPU",
+            "cn.dancingsnow.neoecoae.crafting.execution.ECOCraftingCPU");
 
     /** How many crafts the workstation scenes order: one batch within the workstation's normal limit of 256. */
     private static final long WORKSTATION_CRAFTS = 64;
@@ -298,7 +310,7 @@ public final class NeoEcoCompatGameTests {
                         () -> fitComputationCell(helper, Tier.L4))
                 .craftingOnly().requesting(WORKSTATION_CRAFTS);
         if (joined) scene.joinedBeforeOrder();
-        return scene.checkingAfterJob(batches(helper, scene, joined, EnergizedCrystal.CRYSTAL, WORKSTATION_CRAFTS,
+        return scene.checkingAfterJob(batches(helper, scene, EnergizedCrystal.CRYSTAL, WORKSTATION_CRAFTS,
                 WORKSTATION_TICKS, "parallel true"));
     }
 
@@ -307,9 +319,10 @@ public final class NeoEcoCompatGameTests {
      * Federation, Neo ECO must take the projection on {@code path} and send {@code crafts} in batches within
      * {@code maxTicks}, and the ledger must be settled.
      */
-    private static AddonCraftingScene.CpuCheck batches(GameTestHelper helper, AddonCraftingScene scene, boolean joined,
+    private static AddonCraftingScene.CpuCheck batches(GameTestHelper helper, AddonCraftingScene scene,
             appeng.api.stacks.AEKey output, long crafts, long maxTicks, String path) {
         return (order, cpu, provider) -> {
+            boolean joined = scene.joined();
             var consumer = scene.consumerGrid();
             var pattern = consumer.getCraftingService().getCraftingFor(output).iterator().next();
             var paths = NeoEcoScaledDispatch.providers(consumer, pattern).stream()
@@ -840,6 +853,7 @@ public final class NeoEcoCompatGameTests {
      * settles, and after the split the provider keeps its next lava.
      */
     @GameTest(templateNamespace = "ae2federation_test", template = "harness_native_smoke", timeoutTicks = 900)
+    @FederationOnly("the ledger when the networks merge mid-job")
     public static void computationSystemMergedFluidReturn(GameTestHelper helper) {
         var tier = Tier.L4;
         var scene = new AddonCraftingScene(helper, "ae2:pattern_provider", List.of(), AddonCraftingScene.lavaMachine())

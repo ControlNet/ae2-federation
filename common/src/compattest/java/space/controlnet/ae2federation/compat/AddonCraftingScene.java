@@ -89,7 +89,8 @@ final class AddonCraftingScene {
     private boolean disconnectAfterPush;
     private boolean relinkAfterDisconnect;
     private boolean mergeAfterPush;
-    private boolean joinBeforeOrder;
+    // A whole run can order joined, as a native control of every scene (NativeParity).
+    private boolean joinBeforeOrder = NativeParity.joinedRun();
     private java.util.function.Consumer<GameTestHelper> joiner;
     private BiFunction<IGrid, ICraftingPlan, ICraftingSubmitResult> submit = (grid, plan) ->
             grid.getCraftingService().submitJob(plan, null, null, true, IActionSource.empty());
@@ -509,12 +510,21 @@ final class AddonCraftingScene {
     /** The game ticks from submitting the last order until its CPU was seen idle; -1 while it runs. */
     long jobTicks() { return jobTicks; }
 
+    /** Whether the scene orders with both networks joined into one Grid instead of through Federation. */
+    boolean joined() { return joinBeforeOrder; }
+
     PolicyBridgeFixtures bridge() { return bridge; }
 
     /** Runs the whole craft; call from {@code succeedWhen}. */
     void tick() {
         switch (stage) {
             case 0 -> {
+                if (joinBeforeOrder && (cancelAfterPush || disconnectAfterPush || mergeAfterPush || lateByproduct)) {
+                    // These follow Federation's ledger after the push; one Grid has none to follow, so a joined run
+                    // skips them.
+                    throw new IllegalStateException("The scene checks the ledger after a cancelled job, a removed"
+                            + " Bridge, a merge or a late byproduct: mark the test @FederationOnly");
+                }
                 helper.assertTrue(bridge.networksSettled(), "Waiting for both networks");
                 if (placeStructure != null) {
                     placeStructure.accept(helper);
@@ -832,9 +842,17 @@ final class AddonCraftingScene {
                     stage = 17;
                     helper.fail("Waiting for the independent CPU's delayed byproduct return");
                 }
-                helper.assertTrue(consumerGrid().getCraftingService().getCpus().stream().noneMatch(cpu -> cpu.isBusy()),
-                        "Waiting for the consumer's job to finish");
-                if (jobTicks < 0) jobTicks = helper.getTick() - submittedTick;
+                if (consumerGrid().getCraftingService().getCpus().stream().anyMatch(cpu -> cpu.isBusy())) {
+                    helper.fail("Waiting for the consumer's job to finish: owed " + CraftingReturnLedger.get(
+                            helper.getLevel()).owed(providerNetwork, consumerNetwork, output()) + " " + output()
+                            + ", the provider network holds " + bridge.outerGrid().getStorageService().getInventory()
+                            .getAvailableStacks().get(output()) + ", the consumer network "
+                            + consumerGrid().getStorageService().getInventory().getAvailableStacks().get(output()));
+                }
+                if (jobTicks < 0) {
+                    jobTicks = helper.getTick() - submittedTick;
+                    NativeParity.recordJobTicks(helper.testInfo.getTestName(), jobTicks);
+                }
                 if (consumerStorage != null) {
                     helper.assertValueEqual(held(consumerChest(), output()), requested() * tookOrders.size(),
                             "The consumer's own storage must hold everything made");
@@ -1015,6 +1033,11 @@ final class AddonCraftingScene {
      * empty, and none of the output anywhere on the provider network.
      */
     private void assertReturnsSettled() {
+        if (joinBeforeOrder) {
+            // One Grid has no ledger and no provider network apart from the consumer's: only its CPUs can be checked.
+            assertConsumerCpusIdle();
+            return;
+        }
         var ledger = CraftingReturnLedger.get(helper.getLevel());
         var factory = bridge.outerNetwork();
         var consumer = bridge.mainNetwork();
@@ -1024,6 +1047,10 @@ final class AddonCraftingScene {
         helper.assertValueEqual(held(bridge.outerGrid().getStorageService().getInventory(), output()), 0L,
                 "The provider network keeps none of the output");
         helper.assertTrue(ledger.jobs(consumer).isEmpty(), "Waiting for the consumer's job to retire: " + ledger.jobs(consumer));
+        assertConsumerCpusIdle();
+    }
+
+    private void assertConsumerCpusIdle() {
         for (var cpu : consumerGrid().getCraftingService().getCpus()) {
             helper.assertTrue(!cpu.isBusy() && (!(cpu instanceof appeng.me.cluster.implementations.CraftingCPUCluster
                     cluster) || cluster.craftingLogic.getInventory().list.isEmpty()), "The consumer's CPU is idle and empty");

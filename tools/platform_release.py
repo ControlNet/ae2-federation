@@ -164,10 +164,11 @@ def write_outputs(outputs: dict[str, str]) -> None:
 
 
 def preflight(plan: dict) -> None:
-    project, headers = modrinth_project()
-    validate_modrinth_project(fetch_json(f"{MODRINTH}/project/{project}", headers))
-    validate_modrinth_tags(plan, fetch_json(f"{MODRINTH}/tag/game_version", {}),
-                           fetch_json(f"{MODRINTH}/tag/loader", {}))
+    # Modrinth publishing is off; see publish-modrinth in .github/workflows/release.yml.
+    # project, headers = modrinth_project()
+    # validate_modrinth_project(fetch_json(f"{MODRINTH}/project/{project}", headers))
+    # validate_modrinth_tags(plan, fetch_json(f"{MODRINTH}/tag/game_version", {}),
+    #                        fetch_json(f"{MODRINTH}/tag/loader", {}))
     token, curseforge_project = credentials("CURSEFORGE_TOKEN", "CURSEFORGE_PROJECT_ID")
     if not re.fullmatch(r"[0-9]+", curseforge_project):
         raise ValueError("Invalid CURSEFORGE_PROJECT_ID")
@@ -178,8 +179,8 @@ def preflight(plan: dict) -> None:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
             summary.write("## Platform release metadata\n\n| Field | Value |\n| --- | --- |\n"
                           f"| File | `{plan['filename']}` |\n| Channel | {plan['channel']} |\n"
-                          f"| Modrinth | {', '.join(plan['game_versions'])}, {plan['loader']}, "
-                          f"{plan['environment']} |\n"
+                          # f"| Modrinth | {', '.join(plan['game_versions'])}, {plan['loader']}, "
+                          # f"{plan['environment']} |\n"
                           f"| CurseForge | {', '.join(name for name, _ in plan['curseforge_tags'])} "
                           f"(IDs {', '.join(map(str, ids))}) |\n")
     write_outputs({"channel": plan["channel"], "name": plan["name"], "filename": plan["filename"],

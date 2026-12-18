@@ -23,7 +23,9 @@ import space.controlnet.ae2federation.client.DeviceStructureGeometry.Side;
 
 /**
  * The Minecraft geometry must equal the accepted offline prototype for every connection set of both artist devices,
- * each composed from its connected-face tiles. The fixture comes from {@code tools/multiblock/export_runtime_parity.py}; on a mismatch, dump the prototype's lines
+ * each composed from its connected-face tiles; the Quantum Cube's temporary tiles, the Router's recoloured, must shape
+ * like the Router's. The
+ * fixture comes from {@code tools/multiblock/export_runtime_parity.py}; on a mismatch, dump the prototype's lines
  * with its {@code --dump} option and compare them with the lines this test prints.
  */
 final class DeviceStructureGeometryTest {
@@ -102,7 +104,7 @@ final class DeviceStructureGeometryTest {
     /** Minecraft draws only a quad's front, so every quad must be a flat, non-degenerate rectangle. */
     @Test
     void everyQuadIsAnAxisAlignedRectangleWithAnArea() throws Exception {
-        for (var device : List.of(Device.ROUTER, Device.SWITCH)) {
+        for (var device : Device.values()) {
             var geometry = geometry(device);
             for (int mask = 0; mask < 64; mask++) {
                 for (var quad : geometry.build(sides(mask))) {
@@ -126,7 +128,7 @@ final class DeviceStructureGeometryTest {
     /** A member surrounded by its body on all six sides is hidden inside it and draws nothing. */
     @Test
     void anInteriorMemberHasNoQuads() throws Exception {
-        for (var device : List.of(Device.ROUTER, Device.SWITCH)) {
+        for (var device : Device.values()) {
             assertEquals(List.of(), geometry(device).build(sides(63)));
         }
     }

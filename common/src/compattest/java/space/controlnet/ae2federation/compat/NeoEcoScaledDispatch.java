@@ -14,21 +14,34 @@ import net.minecraft.world.level.Level;
  * pattern and the provider, so a request with nothing else in it asks Neo ECO's own answer.
  */
 final class NeoEcoScaledDispatch {
-    private static final String EXECUTION = "cn.dancingsnow.neoecoae.crafting.execution.";
+    private static final String DISPATCH = "cn.dancingsnow.neoecoae.grid.crafting.execution.dispatch.";
+    /** Where Neo ECO 21.2 has its dispatch classes. */
+    private static final String DISPATCH_212 = "cn.dancingsnow.neoecoae.crafting.execution.";
     private static final String PROVIDER = "cn.dancingsnow.neoecoae.api.me.provider.";
 
     private NeoEcoScaledDispatch() {
     }
 
+    /** Neo ECO's class {@code name}, or {@code name212}, its name in Neo ECO 21.2. */
+    static Class<?> either(String name, String name212) throws ClassNotFoundException {
+        try {
+            return Class.forName(name);
+        } catch (ClassNotFoundException neoEco212) {
+            return Class.forName(name212);
+        }
+    }
+
     /** Whether a Neo ECO CPU would push {@code pattern}'s runs to {@code provider} as one scaled batch. */
     static boolean wouldScale(IPatternDetails pattern, ICraftingProvider provider, Level level) {
         try {
-            var requestType = Class.forName(EXECUTION + "ECOCraftingDispatchRequest");
+            var requestType = either(DISPATCH + "ECOCraftingDispatchRequest",
+                    DISPATCH_212 + "ECOCraftingDispatchRequest");
             var constructor = requestType.getDeclaredConstructors()[0];
             constructor.setAccessible(true);
             var request = constructor.newInstance(null, null, pattern, new KeyCounter[0], new KeyCounter(),
                     new KeyCounter(), 16L, null, level);
-            var check = Class.forName(EXECUTION + "ECOProcessingPatternDispatcher")
+            var check = either(DISPATCH + "ECOProcessingPatternDispatcher",
+                    DISPATCH_212 + "ECOProcessingPatternDispatcher")
                     .getDeclaredMethod("supportsScaledDispatch", requestType, ICraftingProvider.class);
             check.setAccessible(true);
             return (boolean) check.invoke(null, request, provider);

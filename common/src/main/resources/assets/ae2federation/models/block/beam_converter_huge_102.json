@@ -1,0 +1,326 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "cutout",
+  "textures": {
+    "0": "ae2federation:block/beam_converter/huge_beam_converter",
+    "particle": "ae2federation:block/beam_converter/beam_converter_side"
+  },
+  "elements": [
+    {
+      "name": "Inner ring",
+      "from": [
+        2,
+        10,
+        0
+      ],
+      "to": [
+        14,
+        14,
+        7
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8.25,
+            8.375,
+            9.75,
+            8.875
+          ],
+          "texture": "#0",
+          "rotation": 180,
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            8.25,
+            8.375,
+            9.75,
+            8.875
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "west": {
+          "uv": [
+            13.5,
+            10.5,
+            14.375,
+            11.0
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "east": {
+          "uv": [
+            13.5,
+            10.5,
+            14.375,
+            11.0
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "down": {
+          "uv": [
+            14.25,
+            8.75,
+            15.75,
+            9.625
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "up": {
+          "uv": [
+            7.5,
+            8.875,
+            9.0,
+            9.75
+          ],
+          "texture": "#0",
+          "rotation": 180
+        }
+      }
+    },
+    {
+      "name": "Outer hoop",
+      "from": [
+        0,
+        3,
+        13
+      ],
+      "to": [
+        16,
+        8,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12.625,
+            6.0,
+            14.625,
+            6.625
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "down": {
+          "uv": [
+            12.625,
+            6.625,
+            14.625,
+            7.0
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "up": {
+          "uv": [
+            7.0,
+            7.0,
+            9.0,
+            7.375
+          ],
+          "texture": "#0",
+          "rotation": 180
+        }
+      }
+    },
+    {
+      "name": "Terminal",
+      "from": [
+        4,
+        1,
+        12
+      ],
+      "to": [
+        12,
+        9,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            12.5,
+            9.625,
+            13.5,
+            10.625
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "west": {
+          "uv": [
+            13.5,
+            9.625,
+            14.5,
+            10.125
+          ],
+          "texture": "#0",
+          "rotation": 270
+        },
+        "east": {
+          "uv": [
+            13.5,
+            10.0,
+            14.5,
+            10.5
+          ],
+          "texture": "#0",
+          "rotation": 270
+        },
+        "down": {
+          "uv": [
+            14.5,
+            9.625,
+            15.5,
+            10.125
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "up": {
+          "uv": [
+            13.5,
+            10.0,
+            14.5,
+            10.5
+          ],
+          "texture": "#0",
+          "rotation": 180
+        }
+      }
+    },
+    {
+      "name": "Support",
+      "from": [
+        6,
+        9,
+        14
+      ],
+      "to": [
+        10,
+        10,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6.5,
+            10.875,
+            7.0,
+            11.0
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "west": {
+          "uv": [
+            15.75,
+            9.625,
+            16.0,
+            9.75
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "east": {
+          "uv": [
+            15.625,
+            9.625,
+            15.875,
+            9.75
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "down": {
+          "uv": [
+            7.0,
+            10.875,
+            7.5,
+            11.125
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "up": {
+          "uv": [
+            7.0,
+            11.0,
+            7.5,
+            11.25
+          ],
+          "texture": "#0",
+          "rotation": 180
+        }
+      }
+    },
+    {
+      "name": "Inner ring",
+      "from": [
+        2,
+        10,
+        13
+      ],
+      "to": [
+        14,
+        14,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8.25,
+            8.375,
+            9.75,
+            8.875
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "west": {
+          "uv": [
+            15.25,
+            10.5,
+            15.625,
+            11.0
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "east": {
+          "uv": [
+            15.0,
+            10.5,
+            15.375,
+            11.0
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "down": {
+          "uv": [
+            6.0,
+            8.625,
+            7.5,
+            9.0
+          ],
+          "texture": "#0",
+          "rotation": 180
+        },
+        "up": {
+          "uv": [
+            9.75,
+            9.0,
+            11.25,
+            9.375
+          ],
+          "texture": "#0",
+          "rotation": 180
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+ "data": [
+  {
+   "id": 9431427,
+   "fileName": "ServerFiles-8.5.zip",
+   "displayName": "ServerFiles-8.5.zip",
+   "releaseType": 1,
+   "gameVersions": [
+    "1.21.1",
+    "NeoForge"
+   ],
+   "isEarlyAccessContent": false,
+   "hasServerPack": false,
+   "additionalFilesCount": 0,
+   "additionalServerPackFilesCount": 0,
+   "parentProjectFileId": 9431424,
+   "fileLength": 1255508363,
+   "dateCreated": "2026-11-04T07:17:46.8Z"
+  }
+ ]
+}

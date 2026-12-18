@@ -130,11 +130,11 @@ jobs:
       curseforge_ids: ${{ steps.plan.outputs.curseforge_ids }}
     steps:
       - uses: actions/checkout@v7
-      - name: Validate Modrinth and CurseForge tags before tagging
+      - name: Validate CurseForge tags before tagging
         id: plan
         env:
-          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-          MODRINTH_PROJECT_ID: ${{ secrets.MODRINTH_PROJECT_ID }}
+          # MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          # MODRINTH_PROJECT_ID: ${{ secrets.MODRINTH_PROJECT_ID }}
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           CURSEFORGE_PROJECT_ID: ${{ secrets.CURSEFORGE_PROJECT_ID }}
         run: python3 -B tools/platform_release.py preflight
@@ -188,52 +188,54 @@ jobs:
 
   # Each platform upload is skipped when that platform already has this version,
   # so re-runs and manual dispatches only fill in missing uploads.
-  publish-modrinth:
-    needs: [build, platform-preflight, publish]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-      MODRINTH_PROJECT_ID: ${{ secrets.MODRINTH_PROJECT_ID }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: release-dist
-          path: build/release
-      - name: Verify downloaded assets
-        working-directory: build/release
-        run: sha256sum --check SHA256SUMS.txt
-      - name: Check for an existing Modrinth version
-        id: existing
-        run: python3 -B tools/platform_release.py modrinth-exists
-      - name: Publish to Modrinth
-        id: modrinth
-        if: steps.existing.outputs.exists == 'false'
-        uses: cloudnode-pro/modrinth-publish@v2
-        with:
-          token: ${{ env.MODRINTH_TOKEN }}
-          project: ${{ env.MODRINTH_PROJECT_ID }}
-          name: ${{ needs.platform-preflight.outputs.name }}
-          version: ${{ needs.build.outputs.version }}
-          channel: ${{ needs.platform-preflight.outputs.channel }}
-          changelog: ${{ needs.platform-preflight.outputs.changelog }}
-          loaders: neoforge
-          game-versions: ${{ needs.platform-preflight.outputs.game_versions }}
-          environment: ${{ needs.platform-preflight.outputs.environment }}
-          dependencies: ${{ needs.platform-preflight.outputs.dependencies }}
-          files: build/release/${{ needs.platform-preflight.outputs.filename }}
-          primary-file: ${{ needs.platform-preflight.outputs.filename }}
-      - name: Verify published Modrinth version
-        if: steps.existing.outputs.exists == 'false'
-        env:
-          VERSION_ID: ${{ steps.modrinth.outputs.version-id }}
-        run: |
-          printf 'Modrinth version ID: `%s`\n' "$VERSION_ID" >> "$GITHUB_STEP_SUMMARY"
-          python3 -B tools/platform_release.py verify-modrinth "$VERSION_ID"
-      - name: Report skipped Modrinth upload
-        if: steps.existing.outputs.exists == 'true'
-        run: echo "Modrinth already has version ${{ needs.build.outputs.version }}; nothing uploaded." >> "$GITHUB_STEP_SUMMARY"
+  # Modrinth publishing is off. To turn it back on, uncomment this job, the MODRINTH_* variables of
+  # platform-preflight and the Modrinth lines of preflight() in tools/platform_release.py.
+  # publish-modrinth:
+  #   needs: [build, platform-preflight, publish]
+  #   runs-on: ubuntu-24.04
+  #   timeout-minutes: 20
+  #   env:
+  #     MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+  #     MODRINTH_PROJECT_ID: ${{ secrets.MODRINTH_PROJECT_ID }}
+  #   steps:
+  #     - uses: actions/checkout@v7
+  #     - uses: actions/download-artifact@v8
+  #       with:
+  #         name: release-dist
+  #         path: build/release
+  #     - name: Verify downloaded assets
+  #       working-directory: build/release
+  #       run: sha256sum --check SHA256SUMS.txt
+  #     - name: Check for an existing Modrinth version
+  #       id: existing
+  #       run: python3 -B tools/platform_release.py modrinth-exists
+  #     - name: Publish to Modrinth
+  #       id: modrinth
+  #       if: steps.existing.outputs.exists == 'false'
+  #       uses: cloudnode-pro/modrinth-publish@v2
+  #       with:
+  #         token: ${{ env.MODRINTH_TOKEN }}
+  #         project: ${{ env.MODRINTH_PROJECT_ID }}
+  #         name: ${{ needs.platform-preflight.outputs.name }}
+  #         version: ${{ needs.build.outputs.version }}
+  #         channel: ${{ needs.platform-preflight.outputs.channel }}
+  #         changelog: ${{ needs.platform-preflight.outputs.changelog }}
+  #         loaders: neoforge
+  #         game-versions: ${{ needs.platform-preflight.outputs.game_versions }}
+  #         environment: ${{ needs.platform-preflight.outputs.environment }}
+  #         dependencies: ${{ needs.platform-preflight.outputs.dependencies }}
+  #         files: build/release/${{ needs.platform-preflight.outputs.filename }}
+  #         primary-file: ${{ needs.platform-preflight.outputs.filename }}
+  #     - name: Verify published Modrinth version
+  #       if: steps.existing.outputs.exists == 'false'
+  #       env:
+  #         VERSION_ID: ${{ steps.modrinth.outputs.version-id }}
+  #       run: |
+  #         printf 'Modrinth version ID: `%s`\n' "$VERSION_ID" >> "$GITHUB_STEP_SUMMARY"
+  #         python3 -B tools/platform_release.py verify-modrinth "$VERSION_ID"
+  #     - name: Report skipped Modrinth upload
+  #       if: steps.existing.outputs.exists == 'true'
+  #       run: echo "Modrinth already has version ${{ needs.build.outputs.version }}; nothing uploaded." >> "$GITHUB_STEP_SUMMARY"
 
   publish-curseforge:
     needs: [build, platform-preflight, publish]

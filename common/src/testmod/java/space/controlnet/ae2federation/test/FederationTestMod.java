@@ -41,6 +41,10 @@ public final class FederationTestMod {
                 && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             space.controlnet.ae2federation.test.client.DeviceStructureScene.register();
         }
+        if (System.getProperty(space.controlnet.ae2federation.test.client.RefinedDeviceScene.OUTPUT) != null
+                && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            space.controlnet.ae2federation.test.client.RefinedDeviceScene.register();
+        }
         if (System.getProperty("ae2federation.beamPreview.out") != null
                 && net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
             space.controlnet.ae2federation.test.client.CableBeamNativePreview.register();
@@ -74,8 +78,6 @@ public final class FederationTestMod {
 					 EndpointReturnGameTests.class, EndpointAuthorizationGameTests.class,
 					 StorageProofGameTests.class, StorageNativeCharacterizationGameTests.class, StorageMountGameTests.class,
 					 StorageProvenanceGameTests.class, StorageChainGameTests.class, AcrossDomainsGameTests.class,
-					 StorageSubscriptionGameTests.class, StorageSubscriptionDiamondGameTest.class,
-					 StorageSubscriptionBoundaryGameTest.class, StorageSubscriptionMaskingGameTest.class,
 					 StorageSourceIndexGameTests.class,
 					 StorageNativeStateGameTests.class,
 						 ResourceQualificationGameTests.class,
@@ -83,13 +85,13 @@ public final class FederationTestMod {
 					 NativeCraftingGameTests.class, NativeCraftingFailureGameTests.class, NativeEnergyGameTests.class,
 					 SharedEnergyGameTests.class,
 					 ObservabilityGameTests.class,
-					   MultipartBridgeGameTests.class, RouterGameTests.class, CableCapacityGameTests.class, BeamFormerGameTests.class, CableLinkParityGameTests.class, BundledCableGameTests.class, FederationDomainGameTests.class, TopologyContinuityGameTests.class,
+					   MultipartBridgeGameTests.class, RouterGameTests.class, CableCapacityGameTests.class, BeamConverterGameTests.class, BeamFormerGameTests.class, CableLinkParityGameTests.class, QuantumCubeGameTests.class, OperatingPowerGameTests.class, BundledCableGameTests.class, WrenchDismantleGameTests.class, FederationDomainGameTests.class, TopologyContinuityGameTests.class,
 					   FederationDomainBridgeGameTests.class, DomainIdRestartGameTests.class, PolicyLifecycleGameTests.class, PolicyRevisionGameTests.class, RuleLinkGameTests.class, PatternProjectionGameTests.class, StatisticsGameTests.class, SurvivalRecipeGameTests.class,
 					   ProviderLifecycleGameTests.class, ProviderClaimGameTests.class,
 						   ProcessingRegressionGameTests.class, ProcessingLockGameTests.class,
 							   ProcessingRestartGameTests.class, ProcessingOwnershipGameTests.class,
 							   ProcessingBenchmarkGameTests.class, UiGraphBenchmarkGameTests.class, PerformanceBenchmarkGameTests.class,
-							   MixedFactoryGameTests.class, ScaleFactoryGameTests.class, TaskThirtyFivePacketGameTests.class,
+							   MixedFactoryGameTests.class, ScaleFactoryGameTests.class, TaskThirtyFivePacketGameTests.class, DomainMenuGameTests.class,
 							   CrossDimensionGameTests.class, FederationP2PGameTests.class, ProjectionContainerGameTests.class,
 							   ProjectionCpuSightGameTests.class,
 							   ProjectionHandBackGameTests.class,

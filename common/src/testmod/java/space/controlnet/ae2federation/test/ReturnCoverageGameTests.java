@@ -426,7 +426,7 @@ public final class ReturnCoverageGameTests {
             }
             if (stage[0] == 8) {
                 helper.assertValueEqual(fixture.inMachine(Items.COBBLESTONE), 3L, "All three jobs actually dispatched");
-                helper.assertValueEqual(fixture.watchedJobs(), 3, "Three distinct real crafting UUIDs remain watched");
+                helper.assertTrue(ledgerHasRunning(helper, fixture), "The third job is watched while it runs");
                 fixture.runMachine(0); // Hand-operated processor consumes the three dispatched ingredients.
                 insert(helper, fixture, bottle, 1);
                 insert(helper, fixture, emerald, 1);
@@ -437,10 +437,9 @@ public final class ReturnCoverageGameTests {
             if (stage[0] == 9) {
                 helper.assertTrue(fixture.ledgerSweeps() >= sweep[0] + 4, "Observe mixed jobs across four cleanup sweeps");
                 var jobs = ledger.jobs(fixture.consumerNetwork());
-                helper.assertValueEqual(jobs.stream().filter(job -> job.end() == CraftingReturnLedger.JobEnd.DONE).count(), 1L,
-                        "One completed job is recorded independently");
-                helper.assertValueEqual(jobs.stream().filter(job -> job.end() == CraftingReturnLedger.JobEnd.CANCELLED).count(), 1L,
-                        "One cancelled job is recorded independently");
+                // An ended job tells nothing more and is forgotten; its debts stay, and the running job holds them.
+                helper.assertValueEqual(jobs.stream().filter(job -> job.end() != CraftingReturnLedger.JobEnd.RUNNING).count(), 0L,
+                        "The completed and the cancelled job are forgotten");
                 helper.assertValueEqual(jobs.stream().filter(job -> job.end() == CraftingReturnLedger.JobEnd.RUNNING).count(), 1L,
                         "The third job remains running");
                 helper.assertValueEqual(fixture.owed(bottle), 3L, "Completed debt is not dropped by mixed summary");
@@ -462,7 +461,7 @@ public final class ReturnCoverageGameTests {
                 helper.assertValueEqual(fixture.transit(output.what()), 0L, "No transit remains");
             }
             helper.assertTrue(PolicyService.get(helper.getLevel()).configured(fixture.storage()).isEmpty(), "Storage was never configured");
-            helper.assertValueEqual(fixture.watchedJobs(), 0, "All three jobs retire only after actual return");
+            helper.assertValueEqual(fixture.watchedJobs(), 0, "All three jobs retire");
             helper.assertTrue(fixture.consumerCpuEmpty(), "The actual native CPU retains no output or task inventory");
             PolicyEvidence.write("projectionmixedjobresponsibilities", 42,
                     Map.of("nativeJobs", "completed,cancelled,running", "storageEverEnabled", "false", "mixedSweeps", "4"));
@@ -516,30 +515,32 @@ public final class ReturnCoverageGameTests {
             }
             if (stage[0] == 1) {
                 helper.assertTrue(service.routes(fixture.grid(2)), "Debt keeps the native return router mounted after disconnect");
-                var inventory = fixture.grid(2).getStorageService().getInventory();
-                for (int attempt = 0; attempt < 12; attempt++) {
-                    helper.assertValueEqual(inventory.insert(key, machine.getCount(), Actionable.MODULATE, IActionSource.empty()),
-                            0L, "Rejected single item remains in machine");
-                    helper.assertValueEqual(totalHeld(ledger, ids, key), 0L, "Retry attempts never create held stock");
-                }
-                helper.assertValueEqual(machine.getCount(), 1, "Machine still owns exactly its original item");
-                // Two additional real processor outputs, distinct from retries of the existing item.
-                machine.grow(2);
-                fixture.grid(2).getStorageService().addGlobalStorageProvider(firstMount);
-                helper.assertValueEqual(inventory.insert(key, 3, Actionable.SIMULATE, IActionSource.empty()), 1L,
-                        "Simulation sees only one unit of actual capacity");
-                helper.assertValueEqual(totalHeld(ledger, ids, key), 0L, "Simulation has no held side effects");
-                long accepted = inventory.insert(key, machine.getCount(), Actionable.MODULATE, IActionSource.empty());
-                helper.assertValueEqual(accepted, 1L, "Only one of three machine items is actually accepted");
-                machine.shrink((int) accepted);
-                for (int attempt = 0; attempt < 12; attempt++) {
-                    helper.assertValueEqual(inventory.insert(key, machine.getCount(), Actionable.MODULATE, IActionSource.empty()),
-                            0L, "Partially refused remainder stays in machine on every retry");
-                    helper.assertValueEqual(totalHeld(ledger, ids, key), 1L, "Repeated residual never increases held");
-                }
-                source.put(key, 7); // Existing factory stock is deliberately available for extraction, never an arrival.
-                helper.assertValueEqual(machine.getCount() + source.held(key) + firstCapacity.held(key), 10L,
-                        "Three produced items plus seven pre-existing items are conserved before reconnect");
+                GameTestChecks.once(helper, () -> {
+                    var inventory = fixture.grid(2).getStorageService().getInventory();
+                    for (int attempt = 0; attempt < 12; attempt++) {
+                        helper.assertValueEqual(inventory.insert(key, machine.getCount(), Actionable.MODULATE, IActionSource.empty()),
+                                0L, "Rejected single item remains in machine");
+                        helper.assertValueEqual(totalHeld(ledger, ids, key), 0L, "Retry attempts never create held stock");
+                    }
+                    helper.assertValueEqual(machine.getCount(), 1, "Machine still owns exactly its original item");
+                    // Two additional real processor outputs, distinct from retries of the existing item.
+                    machine.grow(2);
+                    fixture.grid(2).getStorageService().addGlobalStorageProvider(firstMount);
+                    helper.assertValueEqual(inventory.insert(key, 3, Actionable.SIMULATE, IActionSource.empty()), 1L,
+                            "Simulation sees only one unit of actual capacity");
+                    helper.assertValueEqual(totalHeld(ledger, ids, key), 0L, "Simulation has no held side effects");
+                    long accepted = inventory.insert(key, machine.getCount(), Actionable.MODULATE, IActionSource.empty());
+                    helper.assertValueEqual(accepted, 1L, "Only one of three machine items is actually accepted");
+                    machine.shrink((int) accepted);
+                    for (int attempt = 0; attempt < 12; attempt++) {
+                        helper.assertValueEqual(inventory.insert(key, machine.getCount(), Actionable.MODULATE, IActionSource.empty()),
+                                0L, "Partially refused remainder stays in machine on every retry");
+                        helper.assertValueEqual(totalHeld(ledger, ids, key), 1L, "Repeated residual never increases held");
+                    }
+                    source.put(key, 7); // Existing factory stock is deliberately available for extraction, never an arrival.
+                    helper.assertValueEqual(machine.getCount() + source.held(key) + firstCapacity.held(key), 10L,
+                            "Three produced items plus seven pre-existing items are conserved before reconnect");
+                });
                 fixture.restoreSwitch();
                 sweep[0] = service.ledgerSweeps();
                 stage[0] = 2;
@@ -552,11 +553,13 @@ public final class ReturnCoverageGameTests {
                 helper.assertValueEqual(totalHeld(ledger, ids, key), 0L, "The one held arrival was delivered once");
                 helper.assertValueEqual(ledger.owed(ids[2], ids[0], key) + ledger.owed(ids[2], ids[1], key), 8L,
                         "Unarrived obligations remain without authorizing extra withdrawals");
-                fixture.grid(2).getStorageService().addGlobalStorageProvider(secondMount);
-                long accepted = fixture.grid(2).getStorageService().getInventory().insert(key, machine.getCount(),
-                        Actionable.MODULATE, IActionSource.empty());
-                helper.assertValueEqual(accepted, 2L, "Restored local capacity accepts the actual remainder");
-                machine.shrink((int) accepted);
+                GameTestChecks.once(helper, () -> {
+                    fixture.grid(2).getStorageService().addGlobalStorageProvider(secondMount);
+                    long accepted = fixture.grid(2).getStorageService().getInventory().insert(key, machine.getCount(),
+                            Actionable.MODULATE, IActionSource.empty());
+                    helper.assertValueEqual(accepted, 2L, "Restored local capacity accepts the actual remainder");
+                    machine.shrink((int) accepted);
+                });
                 stage[0] = 3;
             }
             if (stage[0] == 3) {
@@ -569,10 +572,12 @@ public final class ReturnCoverageGameTests {
                 helper.assertTrue(fixture.grids().stream().flatMap(grid -> grid.getCraftingService().getCpus().stream())
                         .allMatch(cpu -> !cpu.isBusy() && ((appeng.me.cluster.implementations.CraftingCPUCluster) cpu)
                                 .craftingLogic.getInventory().list.isEmpty()), "No native CPU hides extra stock in the conservation equation");
-                chest[0].setCell(cell[0]);
-                // Complete the remaining injected obligations with six explicitly new processor outputs.
-                helper.assertValueEqual(fixture.grid(2).getStorageService().getInventory().insert(key, 6,
-                        Actionable.MODULATE, IActionSource.empty()), 6L, "Six distinct new outputs are accepted");
+                GameTestChecks.once(helper, () -> {
+                    chest[0].setCell(cell[0]);
+                    // Complete the remaining injected obligations with six explicitly new processor outputs.
+                    helper.assertValueEqual(fixture.grid(2).getStorageService().getInventory().insert(key, 6,
+                            Actionable.MODULATE, IActionSource.empty()), 6L, "Six distinct new outputs are accepted");
+                });
                 stage[0] = 4;
             }
             helper.assertValueEqual(fixture.amount(0, key), 1L, "First consumer receives exactly its one owed output");
@@ -609,5 +614,10 @@ public final class ReturnCoverageGameTests {
     private static void insert(GameTestHelper helper, PatternProjectionFixture fixture, AEItemKey key, long amount) {
         helper.assertValueEqual(fixture.providerGrid().getStorageService().getInventory().insert(key, amount,
                 Actionable.MODULATE, IActionSource.empty()), amount, "Hand-operated processor emits actual output");
+    }
+
+    private static boolean ledgerHasRunning(GameTestHelper helper, PatternProjectionFixture fixture) {
+        return CraftingReturnLedger.get(helper.getLevel()).jobs(fixture.consumerNetwork()).stream()
+                .anyMatch(job -> job.end() == CraftingReturnLedger.JobEnd.RUNNING);
     }
 }
