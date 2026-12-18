@@ -39,7 +39,8 @@ public final class BeamConverterGameTests {
 
     /**
      * Each of the three buildable sizes forms, facing east in a row of its own; the three sizes of the bundles players
-     * cannot build today (1x2x4, 1x3x6, 2x3x6) and a 2x2x4 body (a block too long) do not. Blocks need not
+     * cannot build today (1x2x3, 1x3x4, 2x3x4), a 2x2x4 body (a block too long) and a 3x3x6 one (the old length) do
+     * not. Blocks need not
      * face alike: a body faces along its length the way most of its blocks do, else toward the one end with Federation
      * cable, else toward the axis's positive end.
      */
@@ -58,6 +59,8 @@ public final class BeamConverterGameTests {
         }
         var long2x2 = box(new BlockPos(20, 2, 2), 4, 2, 2);
         long2x2.forEach(cell -> place(helper, cell, Direction.EAST));
+        var long3x3 = box(new BlockPos(20, 2, 20), 6, 3, 3);
+        long3x3.forEach(cell -> place(helper, cell, Direction.EAST));
         var mixed = List.of(new BlockPos(20, 2, 8), new BlockPos(21, 2, 8));
         place(helper, mixed.get(0), Direction.EAST);
         place(helper, mixed.get(1), Direction.WEST);
@@ -92,14 +95,18 @@ public final class BeamConverterGameTests {
                 helper.assertTrue(helper.getBlockState(cell).is(block) && !RouterBlock.formed(helper.getBlockState(cell)),
                         "a 2x2x4 body is not a converter: " + cell);
             }
+            for (var cell : long3x3) {
+                helper.assertTrue(helper.getBlockState(cell).is(block) && !RouterBlock.formed(helper.getBlockState(cell)),
+                        "a 3x3x6 body is not a converter: " + cell);
+            }
             assertFacing(helper, mixed, Direction.EAST, "blocks facing opposite ways, a tie: the positive end");
             assertFacing(helper, across, Direction.EAST, "blocks facing across the length: the positive end");
             assertFacing(helper, majority, Direction.WEST, "seven of twelve blocks face west");
             assertFacing(helper, cabled, Direction.WEST, "no vote: toward the Federation cable");
-            RouterEvidence.write("beamconvertershapes", 11, Map.ofEntries(
-                    Map.entry("1x1x2", "formed"), Map.entry("1x2x4", "unformed"), Map.entry("1x3x6", "unformed"),
-                    Map.entry("2x2x3", "formed"), Map.entry("2x3x6", "unformed"), Map.entry("3x3x6", "formed"),
-                    Map.entry("2x2x4", "unformed"), Map.entry("tie", "positive end"),
+            RouterEvidence.write("beamconvertershapes", 12, Map.ofEntries(
+                    Map.entry("1x1x2", "formed"), Map.entry("1x2x3", "unformed"), Map.entry("1x3x4", "unformed"),
+                    Map.entry("2x2x3", "formed"), Map.entry("2x3x4", "unformed"), Map.entry("3x3x4", "formed"),
+                    Map.entry("2x2x4", "unformed"), Map.entry("3x3x6", "unformed"), Map.entry("tie", "positive end"),
                     Map.entry("across", "positive end"), Map.entry("majority", "west"),
                     Map.entry("noVote", "toward the cable")));
         });

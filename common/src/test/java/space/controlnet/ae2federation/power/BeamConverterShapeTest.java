@@ -38,8 +38,10 @@ final class BeamConverterShapeTest {
                 "2x2 across needs a length of 3, not 4");
         assertEquals(Optional.empty(), BeamConverterShape.of(BlockPos.ZERO, new BlockPos(1, 1, 1)),
                 "2x2x2 is a block too short");
-        assertEquals(Optional.empty(), BeamConverterShape.of(BlockPos.ZERO, new BlockPos(3, 1, 0)),
-                "no 1x2x4 converter while 1x2 bundles are not built");
+        assertEquals(Optional.empty(), BeamConverterShape.of(BlockPos.ZERO, new BlockPos(2, 1, 0)),
+                "no 1x2x3 converter while 1x2 bundles are not built");
+        assertEquals(Optional.empty(), BeamConverterShape.of(BlockPos.ZERO, new BlockPos(2, 2, 5)),
+                "3x3 across needs a length of 4, not 6");
         assertEquals(Optional.of(Direction.Axis.Y), BeamConverterShape.axis(BlockPos.ZERO, new BlockPos(0, 1, 0)),
                 "a 1x1x2 converter standing up runs along y");
     }

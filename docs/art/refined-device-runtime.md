@@ -10,12 +10,10 @@ Minecraft 1.21.1 / NeoForge runtime. This implements the selected direction from
 | --- | --- | --- |
 | 1x1 | 1x1x2 | 3x3x3 |
 | 2x2 | 2x2x3 | 4x4x4 |
-| 3x3 | 3x3x6 | 5x5x5 |
+| 3x3 | 3x3x4 | 5x5x5 |
 
-- The converter's 1x1x2 and 2x2x3 bodies and its single blocks use the artist's models instead (2026-10-30 and
-  2026-11-10, see [operating power](../features/operating-power.md)); only the 3x3x6 converter uses the open collimator
-  design. The 2x2 converter was 2x2x4 with this design until it was shortened to fit the artist's model. Converters
-  and Quantum Cubes use Federation teal. All six facings rotate both the chassis
+- Converters no longer use this design: 1x1x2 and 2x2x3 and the single block use the artist's models, 3x3x4 a model
+  drawn by Codex (see [operating power](../features/operating-power.md)). Quantum Cubes use Federation teal. All six facings rotate both the chassis
   and internal carrier. FE is exposed only by members on the rear exterior plane, on their outward rear side.
   Front, sides, internal faces and unsided queries expose no FE input. Cached old input objects reject insertion after
   rotation or removal. Rear input still fills the whole body's existing shared buffer.
@@ -43,7 +41,7 @@ lighting, not Blender studio lighting or a bloom shader.
 - `tools/visual/pack_device_atlas.py`: packs the reviewed diffuse textures and emission masks, with padded edges.
 - `tools/blender/export_refined_devices.py`: exports evaluated Blender geometry and explicit UVs, with a strict
   device-material allowlist. Studio floor, cameras and lights are excluded.
-- `assets/ae2federation/device_meshes/`: the 3x3x6 Beam Converter mesh, three Quantum Cube size meshes and three core-layer meshes, readable by resource packs.
+- `assets/ae2federation/device_meshes/`: three Quantum Cube size meshes and three core-layer meshes, readable by resource packs.
 - `RefinedDeviceMesh`: clips polygons with continuous UVs; coplanar boundaries have one owner.
 - `RefinedDeviceBakedModel`, `RefinedDeviceBody`: chunk mesh assembly from synchronized formation state.
 - `RefinedDeviceRenderer`: rotating core and cable-to-core carriers, with structure-sized frustum bounds.

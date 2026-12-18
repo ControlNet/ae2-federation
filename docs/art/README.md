@@ -14,10 +14,9 @@ validator in `tools/visual` are adapted from the supplied website v07 `scripts/b
   edit the approved source/version selection or the generator, then regenerate. The Router, Pattern Provider, Processing
   Endpoint and Bridge models and textures are drawn by hand in Blockbench (artist update, 2026-10-07) and edited
   directly; the generator no longer writes them. Language files are independently maintained.
-- **ME Federation Beam Converter.** 1x1x2 and 2x2x3 use the artist's Blockbench models. The 3x3x6 body
-  keeps the open laser design from Blender, exported to `device_meshes/laser-3.json`
-  and the shared pixel atlas in `textures/block/refined_devices/`. `RefinedDeviceBakedModel` clips its static geometry
-  into individual chunk members. Standalone blocks and inventory items have dedicated 16px native cube textures;
+- **ME Federation Beam Converter.** 1x1x2 and 2x2x3 use the artist's Blockbench models, 3x3x4 a Blockbench model
+  drawn by Codex (`huge_beam_converter.bbmodel`, 2026-12-18) until the artist replaces it. The exporter cuts the larger
+  bodies into one-block slices; `RefinedDeviceBakedModel` gives each member its slice. Standalone blocks and inventory items have dedicated 16px native cube textures;
   the creative variant uses purple accents and internal light. The rear face alone accepts FE. See [runtime integration](refined-device-runtime.md).
 - **The ME Federation Beam Former: all three sizes drawn.** The artist's Blockbench projects
   (`tools/blockbench/projects/{,large_,huge_}beam_emitter.bbmodel`, textures in `textures/block/beam_emitter/`) become

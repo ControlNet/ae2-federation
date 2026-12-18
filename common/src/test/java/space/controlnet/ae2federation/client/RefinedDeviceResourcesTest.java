@@ -57,7 +57,7 @@ final class RefinedDeviceResourcesTest {
      * The converter's blockstate picks exactly one model for every state: the artist's converter when unformed and as a
      * 1x1x2 rear member, the artist's head as the front member, a slice of the artist's 2x2 model for a member with one
      * connection on each axis across its facing and at least one along it, and the converter (only its particle) for
-     * any other member, whose look is the 3x3x6 Blender mesh.
+     * any other member, which draws its slice of the 3x3x4 model chosen by position.
      */
     @Test void converterStatesPickTheArtistsModels() throws Exception {
         com.google.gson.JsonArray parts;

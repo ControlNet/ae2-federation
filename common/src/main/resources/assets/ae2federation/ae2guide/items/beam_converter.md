@@ -49,7 +49,7 @@ A converter is a solid box of converter blocks, placed any way round. Its front 
 |---|---|
 | single cable | 1×1, 2 long |
 | 2×2 bundle | 2×2, 3 long |
-| 3×3 bundle | 3×3, 6 long |
+| 3×3 bundle | 3×3, 4 long |
 
 The front joins the domain like a Switch face; build a converter against a cable or any Federation block. A converter of
 another size forms and joins the domain, but supplies nothing. A linked pair of Beam Formers counts as cable of its
