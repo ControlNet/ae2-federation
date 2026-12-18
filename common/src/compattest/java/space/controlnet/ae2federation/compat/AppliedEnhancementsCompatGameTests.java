@@ -6,7 +6,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Federation with Applied Enhancements' Aelis planner. */
+/** Federation with Applied Enhancements' Aelis planner. New Age Science and Technology dropped the addon in 2.2.3. */
+@NeedsMod("appliedenhancements")
 @PrefixGameTestTemplate(false)
 public final class AppliedEnhancementsCompatGameTests {
     private AppliedEnhancementsCompatGameTests() {

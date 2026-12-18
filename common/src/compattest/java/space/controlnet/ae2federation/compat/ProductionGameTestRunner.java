@@ -47,8 +47,8 @@ import space.controlnet.ae2federation.power.OperatingPowerRule;
  * {@link GameTestRegistry} itself and ticks {@link GameTestTicker} from the server tick. Tests run side by side, up to
  * {@code ae2federation.compat.parallel} at a time (default 1, one after another), each in a {@link CellGridSpawner}
  * cell of its own; a {@link RunsAlone} test gets a batch of its own. A joined run ({@link NativeParity}) skips
- * {@link FederationOnly} tests and reports them as skipped. The report is a JSON file; the server log also gets vanilla's
- * summary lines.
+ * {@link FederationOnly} tests, and every run skips the tests of a {@link NeedsMod} addon the server lacks; both are
+ * reported as skipped. The report is a JSON file; the server log also gets vanilla's summary lines.
  */
 final class ProductionGameTestRunner {
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -60,7 +60,7 @@ final class ProductionGameTestRunner {
     private final Path report;
     private final int parallel;
     private final Set<String> alone = new HashSet<>();
-    /** The tests a joined run skips, with why they check only Federation. */
+    /** The tests this run skips, with why: they check only Federation in a joined run, or their addon is absent. */
     private final Map<String, String> skipped = new LinkedHashMap<>();
     private MultipleTestTracker tracker;
     private List<GameTestInfo> infos = List.of();
@@ -219,8 +219,12 @@ final class ProductionGameTestRunner {
             var name = function.testName().toLowerCase(Locale.ROOT);
             var method = byName.get(name.substring(name.lastIndexOf('.') + 1));
             if (method == null) continue;
-            if (NativeParity.joinedRun() && method.isAnnotationPresent(FederationOnly.class)) {
-                skipped.put(function.testName(), method.getAnnotation(FederationOnly.class).value());
+            var needs = method.getDeclaringClass().getAnnotation(NeedsMod.class);
+            if (needs != null && !net.neoforged.fml.ModList.get().isLoaded(needs.value())) {
+                skipped.put(function.testName(), "Needs " + needs.value() + ", which this server does not have");
+                functions.remove(function);
+            } else if (NativeParity.joinedRun() && method.isAnnotationPresent(FederationOnly.class)) {
+                skipped.put(function.testName(), "Federation only: " + method.getAnnotation(FederationOnly.class).value());
                 functions.remove(function);
             } else if (method.isAnnotationPresent(RunsAlone.class)) {
                 alone.add(function.testName());
@@ -249,7 +253,7 @@ final class ProductionGameTestRunner {
             var test = new JsonObject();
             test.addProperty("id", name);
             test.addProperty("status", "skipped");
-            test.addProperty("reason", "Federation only: " + reason);
+            test.addProperty("reason", reason);
             tests.add(test);
         });
         root.add("tests", tests);

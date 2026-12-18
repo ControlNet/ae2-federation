@@ -289,7 +289,8 @@ def run_profile(name: str, profile: dict, tests: str, timeout: int, parallel: in
         return {"profile": name, "status": status, "exit": exit_code, "seconds": seconds,
                 "detail": failure_hint(log)}
     data = json.loads(report.read_text())
-    # A joined run skips the tests that check only Federation; they are neither run nor failed.
+    # A joined run skips the tests that check only Federation, and any run skips the tests of an addon the server
+    # lacks (a newer pack may drop one); they are neither run nor failed.
     ran = [test for test in data["tests"] if test["status"] != "skipped"]
     failed = [test for test in ran if test["status"] != "pass"]
     status = "setup-error" if data.get("setupError") else "fail" if failed else "pass"
