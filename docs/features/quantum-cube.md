@@ -19,8 +19,9 @@ Codex (2026-12-18); see [runtime art notes](../art/refined-device-runtime.md).
   clears the card and writes the body's lowest block (`ae2federation:quantum_cube_card`, a `GlobalPos`) and AE2's
   `EXPORTED_SETTINGS_SOURCE`; use on another formed cube gives both bodies a new random pair id
   (`QuantumLinkService.bind`). Both leave their old pairs, and a loaded old partner is cleared, so a third cube never
-  joins a pair. As with AE2's tools, the player must be allowed to change every cube the bind writes (both cubes and
-  each old partner it clears); otherwise nothing changes and the player is told why. Every member stores the id and the partner's position (for Jade); a body adopts the one non-zero id
+  joins a pair. The player must be allowed to change every cube the bind writes (both cubes and each old partner it
+  clears), asked of each cube's own level so a cube in another dimension can be bound; otherwise nothing changes and
+  the player is told why. Every member stores the id and the partner's position (for Jade); a body adopts the one non-zero id
   its members agree on, and members that disagree leave it unbound. No `SavedData`.
 - **Link.** `QuantumLinkService`, one per server (pairs cross dimensions), ticked after the beam service. A formed,
   loaded body's lowest block reports itself; `QuantumPairIndex` links a pair id when exactly two bodies of the same
