@@ -129,7 +129,8 @@ final class FederationProviderMenuHolder implements PlayerUIMenuType.PlayerUIHol
         priority(ui, player);
 
         sync(ui, this::providerChoices, value -> {
-            if (value.isEmpty()) return;
+            // "{}" is what the server sends when even a shortened state does not fit; keep the last one.
+            if (value.isEmpty() || value.equals("{}")) return;
             patterns.reset();
             choices = JsonParser.parseString(value).getAsJsonObject();
             releaseDialog.acceptChoices(value);

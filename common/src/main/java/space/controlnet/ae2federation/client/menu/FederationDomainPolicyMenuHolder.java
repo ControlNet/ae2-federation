@@ -140,7 +140,7 @@ final class FederationDomainPolicyMenuHolder implements PlayerUIMenuType.PlayerU
         choices.bind(DataBindingBuilder.stringS2C(() -> session == null ? "" : choicesText.get(session::workspaceChoices))
                 .initialValue("").remoteSetter(value -> {
                     workspace.acceptChoices(value);
-                    if (!value.isEmpty()) graphState.acceptChoices(com.google.gson.JsonParser.parseString(value).getAsJsonObject());
+                    if (!value.isEmpty() && !value.equals("{}")) graphState.acceptChoices(com.google.gson.JsonParser.parseString(value).getAsJsonObject());
                     releaseDialog.acceptChoices(value);
                 }).build());
         choices.addClass("state-sync");

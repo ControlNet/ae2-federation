@@ -450,7 +450,8 @@ public final class FederationDomainPolicySession {
             }
             selected.addProperty("slot", Integer.toString(mappingSlotIndex));
             var endpoints = mappingEndpoints();
-            for (var endpoint : endpoints) targetChoice(root, entry, endpoint, members);
+            var targets = new TargetLookup(currentEndpoints(), members);
+            for (var endpoint : endpoints) targetChoice(root, entry, endpoint, targets);
             if (!endpoints.isEmpty()) selected.addProperty("target", endpointChoiceId(selectedMappingEndpoint(endpoints)));
         });
         var endpoints = currentEndpoints();
@@ -483,7 +484,7 @@ public final class FederationDomainPolicySession {
      * The choices within what the binding can send ({@link SyncBudget}): a large domain shows its first networks,
      * Endpoints and Providers, the selected and opened ones always, and only the rules among the networks it shows.
      */
-    private static String fitChoices(com.google.gson.JsonObject root) {
+    static String fitChoices(com.google.gson.JsonObject root) {
         var selected = root.getAsJsonObject("selected");
         var anchors = new java.util.HashSet<String>();
         for (var key : new String[] {"consumer", "provider", "endpoint", "target", "mapping_provider"}) {
@@ -492,6 +493,8 @@ public final class FederationDomainPolicySession {
         for (var key : new String[] {"initialEndpoint", "initialGraphFocus"}) {
             if (root.has(key)) anchors.add(root.get(key).getAsString());
         }
+        // A Provider card names its network; a shorter list keeps those networks so the card still says where it is.
+        anchors.addAll(indexedNetworks(root, "processingProviders"));
         java.util.function.Predicate<com.google.gson.JsonObject> anchored = entry -> entry.has("id")
                 && anchors.contains(entry.get("id").getAsString())
                 || entry.has("member") && anchors.contains(entry.get("member").getAsString());
@@ -512,6 +515,7 @@ public final class FederationDomainPolicySession {
                     }
                     keep(copy, "relatedRules", entry -> shown.contains(entry.get("consumer").getAsString())
                             && shown.contains(entry.get("provider").getAsString()));
+                    remapNetworkIndices(root, copy);
                 });
     }
 
@@ -607,15 +611,39 @@ public final class FederationDomainPolicySession {
     }
 
     /**
+     * The domain's Endpoint bindings by identity and its member networks' places in the "networks" array, read once per
+     * refresh: a domain of a thousand Endpoints would otherwise list and sort them all again for each target.
+     */
+    private record TargetLookup(java.util.Map<space.controlnet.ae2federation.processing.claim.EndpointIdentity,
+            EndpointTargetBinding> bindings, java.util.Map<NetworkId, Integer> memberIndex) {
+        TargetLookup(List<EndpointTargetBinding> bindings, List<NetworkId> members) {
+            this(byIdentity(bindings), indexOf(members));
+        }
+
+        private static java.util.Map<space.controlnet.ae2federation.processing.claim.EndpointIdentity,
+                EndpointTargetBinding> byIdentity(List<EndpointTargetBinding> bindings) {
+            var map = new java.util.HashMap<space.controlnet.ae2federation.processing.claim.EndpointIdentity,
+                    EndpointTargetBinding>();
+            for (var binding : bindings) map.putIfAbsent(binding.endpointIdentity(), binding);
+            return map;
+        }
+
+        private static java.util.Map<NetworkId, Integer> indexOf(List<NetworkId> members) {
+            var map = new java.util.HashMap<NetworkId, Integer>();
+            for (int index = 0; index < members.size(); index++) map.putIfAbsent(members.get(index), index);
+            return map;
+        }
+    }
+
+    /**
      * One Endpoint the selected Provider may map, as its wires view shows it: its claim state towards that Provider and,
      * when it is loaded, where it and its owner are. {@code members} orders the networks the view names.
      */
     private com.google.gson.JsonObject targetChoice(com.google.gson.JsonObject root, ProviderObservationRegistry.Entry entry,
-            space.controlnet.ae2federation.processing.claim.EndpointIdentity endpoint, List<NetworkId> members) {
+            space.controlnet.ae2federation.processing.claim.EndpointIdentity endpoint, TargetLookup targets) {
         var id = endpointChoiceId(endpoint);
         var choice = addChoice(root, "target", id, shortId(endpoint.id().value().toString()));
-        var binding = currentEndpoints().stream().filter(candidate -> candidate.endpointIdentity().equals(endpoint))
-                .findFirst().orElse(null);
+        var binding = targets.bindings().get(endpoint);
         choice.addProperty("state", mappingTargetState(entry, endpoint, binding));
         choice.addProperty("retained", entry.controller().filter(controller -> controller.retained(endpoint)).isPresent());
         choice.addProperty("ownedHere", binding != null && binding.claimState().owner()
@@ -640,7 +668,7 @@ public final class FederationDomainPolicySession {
             });
             // The same order as the "networks" array, so the canvas names the Endpoint's network as the overview does.
             var subnet = FederationDomainRegistryAccess.confirmedNetworkId(binding.subnetNode().getGrid());
-            choice.addProperty("networkIndex", subnet.map(members::indexOf).orElse(-1));
+            choice.addProperty("networkIndex", subnet.map(network -> targets.memberIndex().getOrDefault(network, -1)).orElse(-1));
             // The subnet is seldom a member, so the view names it by its identity, as the topology does.
             subnet.ifPresent(network -> choice.addProperty("nativeNetwork", network.value().toString()));
         }
@@ -732,12 +760,14 @@ public final class FederationDomainPolicySession {
         var targets = new java.util.HashMap<String, com.google.gson.JsonObject>();
         var endpoints = domain == null || entry == null || !mappingAllowed
                 ? List.<space.controlnet.ae2federation.processing.claim.EndpointIdentity>of() : mappingEndpoints();
+        var lookup = new TargetLookup(currentEndpoints(), members);
         for (var endpoint : endpoints) {
-            var choice = targetChoice(root, entry, endpoint, members);
+            var choice = targetChoice(root, entry, endpoint, lookup);
             if (choice.get("state").getAsString().equals("occupied")) addOwnerPatterns(choice, endpoint);
             targets.put(choice.get("id").getAsString(), choice);
         }
         addReturnBuffers(root, provider, targets);
+        keepIndexedNetworks(root);
         if (endpoints.isEmpty()) return fitProviderChoices(root);
         selected.addProperty("target", endpointChoiceId(selectedMappingEndpoint(endpoints)));
         if (pendingRelease != null) {
@@ -753,12 +783,79 @@ public final class FederationDomainPolicySession {
     }
 
     /** The Provider screen's choices within what the binding can send: its first Endpoints, the selected one always. */
-    private static String fitProviderChoices(com.google.gson.JsonObject root) {
+    static String fitProviderChoices(com.google.gson.JsonObject root) {
         var selected = root.getAsJsonObject("selected");
         var target = selected.has("target") ? selected.get("target").getAsString() : "";
-        return SyncBudget.fit(root, List.of(new SyncBudget.Trimmed("target",
-                entry -> entry.get("id").getAsString().equals(target), List.of()), new SyncBudget.Trimmed("lanes")),
-                copy -> {});
+        var own = indexedNetworks(root, "processingProviders");
+        java.util.function.Predicate<com.google.gson.JsonObject> anchored = entry -> entry.get("id").getAsString()
+                .equals(target);
+        java.util.function.Predicate<com.google.gson.JsonObject> anchoredNetwork = entry -> own.contains(
+                entry.get("id").getAsString());
+        return SyncBudget.fit(root, List.of(new SyncBudget.Trimmed("target", anchored, List.of()),
+                new SyncBudget.Trimmed("lanes"), new SyncBudget.Trimmed("networks", anchoredNetwork, List.of())),
+                copy -> remapNetworkIndices(root, copy));
+    }
+
+    /** The lists whose cards name a network by its place ({@code networkIndex}) in the "networks" array. */
+    private static final String[] NETWORK_INDEXED = {"target", "processingProviders"};
+
+    /** The ids of the networks that the cards of {@code fields} name. */
+    private static Set<String> indexedNetworks(com.google.gson.JsonObject root, String... fields) {
+        var networks = networkIds(root);
+        var named = new java.util.HashSet<String>();
+        for (var field : fields) {
+            if (!root.has(field)) continue;
+            for (var value : root.getAsJsonArray(field)) {
+                var card = value.getAsJsonObject();
+                int index = card.has("networkIndex") ? card.get("networkIndex").getAsInt() : -1;
+                if (index >= 0 && index < networks.size()) named.add(networks.get(index));
+            }
+        }
+        return named;
+    }
+
+    private static List<String> networkIds(com.google.gson.JsonObject root) {
+        var ids = new java.util.ArrayList<String>();
+        if (root.has("networks")) {
+            root.getAsJsonArray("networks").forEach(value -> ids.add(value.getAsJsonObject().get("id").getAsString()));
+        }
+        return ids;
+    }
+
+    /** Keeps only the networks some card names, in their order, and points the cards at them. */
+    static void keepIndexedNetworks(com.google.gson.JsonObject root) {
+        var named = indexedNetworks(root, NETWORK_INDEXED);
+        var before = networkIds(root);
+        keep(root, "networks", network -> named.contains(network.get("id").getAsString()));
+        remapNetworkIndices(before, root);
+    }
+
+    /**
+     * Points each card's {@code networkIndex} in {@code copy}, which counts in {@code root}'s "networks", at the same
+     * network in {@code copy}'s shorter "networks", or -1 when it is gone. A fit's copy shares its cards with
+     * {@code root}, so changed cards are copied first.
+     */
+    private static void remapNetworkIndices(com.google.gson.JsonObject root, com.google.gson.JsonObject copy) {
+        remapNetworkIndices(networkIds(root), copy);
+    }
+
+    private static void remapNetworkIndices(List<String> before, com.google.gson.JsonObject copy) {
+        var after = networkIds(copy);
+        if (before.equals(after)) return;
+        for (var field : NETWORK_INDEXED) {
+            if (!copy.has(field)) continue;
+            var cards = new com.google.gson.JsonArray();
+            for (var value : copy.getAsJsonArray(field)) {
+                var card = value.getAsJsonObject();
+                int index = card.has("networkIndex") ? card.get("networkIndex").getAsInt() : -1;
+                if (index >= 0) {
+                    card = card.deepCopy();
+                    card.addProperty("networkIndex", index < before.size() ? after.indexOf(before.get(index)) : -1);
+                }
+                cards.add(card);
+            }
+            copy.add(field, cards);
+        }
     }
 
     /**

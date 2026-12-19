@@ -131,7 +131,8 @@ final class FederationWorkspace {
     }
 
     void acceptChoices(String encoded) {
-        if (encoded.isEmpty()) return;
+        // "{}" is what the server sends when even a shortened state does not fit; keep the last one.
+        if (encoded.isEmpty() || encoded.equals("{}")) return;
         patterns.reset();
         var root = JsonParser.parseString(encoded).getAsJsonObject();
         if (!entranceApplied) {

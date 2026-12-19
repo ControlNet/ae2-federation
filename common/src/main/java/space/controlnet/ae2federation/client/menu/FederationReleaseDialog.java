@@ -42,7 +42,7 @@ final class FederationReleaseDialog {
     }
 
     void acceptChoices(String encoded) {
-        if (encoded.isEmpty()) return;
+        if (encoded.isEmpty() || encoded.equals("{}")) return;
         var root = JsonParser.parseString(encoded).getAsJsonObject();
         var replacement = root.has("release") ? root.getAsJsonObject("release") : null;
         if (dialog != null && (replacement == null || !replacement.equals(prepared))) closeSilently();
