@@ -42,7 +42,8 @@ FE input is restricted to the formed body's rear exterior plane; side, front, in
   `capacityFactor` (`CableCrossSection`; a domain without bundles is 1x1), and from linked Beam Former and Quantum Cube pairs. A converter of another size joins the domain
   and supplies nothing.
 - **Ledger.** Each tick a domain pools its matching converters' buffers and drains its use in proportion
-  (`PowerLedger`). It stops when they cannot pay and keeps drawing. As AE2's `EnergyService`, a new domain runs at once
+  (`PowerLedger`); input that equals the use pays it, even when floating-point shares across a body add up a hair
+  short. A converter counts its input only while the rule is on. It stops when they cannot pay and keeps drawing. As AE2's `EnergyService`, a new domain runs at once
   if it can pay; a stopped one runs again on its 32nd paid tick (more than 30 ticks after the change).
 - **Stop.** An unpowered domain stops as one over capacity: `FederationDomainRegistry.setUnpowered`, a second stop
   cause beside `overCapacity`, read through `stopped(id)` by activation (`UNPOWERED`), diagnostics
@@ -59,7 +60,8 @@ FE input is restricted to the formed body's rear exterior plane; side, front, in
 
 `OperatingPowerService.tick` runs once per server tick after `FederationBindingRefresh.flushAll` and before the
 services that link networks. It plans each domain (use, cross-section, converter sites and whether each body matches)
-again only when the registry's `evidenceRevision` or the multiplier changes; each tick then reads the converters'
+again only when the registry's `evidenceRevision` or the multiplier changes, and once a second for a domain with a
+converter body it could not judge because part of it was unloaded (planning never loads a chunk); each tick then reads the converters'
 buffers and input, settles the ledger, levels each body's blocks to equal shares and writes the verdict. `OperatingPowerService.reading` exposes the last tick to
 the topology session and Jade; `drainSecond` hands the statistics each domain's input and converter bodies averaged
 over the ticks since the last second it recorded. Ledgers are in memory, keyed by domain id; energy lives in the

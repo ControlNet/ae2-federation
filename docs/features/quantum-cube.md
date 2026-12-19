@@ -19,11 +19,14 @@ Codex (2026-12-18); see [runtime art notes](../art/refined-device-runtime.md).
   clears the card and writes the body's lowest block (`ae2federation:quantum_cube_card`, a `GlobalPos`) and AE2's
   `EXPORTED_SETTINGS_SOURCE`; use on another formed cube gives both bodies a new random pair id
   (`QuantumLinkService.bind`). Both leave their old pairs, and a loaded old partner is cleared, so a third cube never
-  joins a pair. Every member stores the id and the partner's position (for Jade); a body adopts the one non-zero id
+  joins a pair. As with AE2's tools, the player must be allowed to change every cube the bind writes (both cubes and
+  each old partner it clears); otherwise nothing changes and the player is told why. Every member stores the id and the partner's position (for Jade); a body adopts the one non-zero id
   its members agree on, and members that disagree leave it unbound. No `SavedData`.
 - **Link.** `QuantumLinkService`, one per server (pairs cross dimensions), ticked after the beam service. A formed,
   loaded body's lowest block reports itself; `QuantumPairIndex` links a pair id when exactly two bodies of the same
-  size are loaded (otherwise `NOT_BOUND`, `PARTNER_NOT_LOADED`, `WRONG_SIZE` or `MORE_THAN_TWO`). Both anchors then
+  size are loaded (otherwise `NOT_BOUND`, `PARTNER_NOT_LOADED`, `WRONG_SIZE` or `MORE_THAN_TWO`). Two bodies that
+  both remember a partner must name each other: a copy made while the original's partner was unloaded names that
+  partner too, and links with nothing until it loads. Both anchors then
   name a mirrored remote port, `"quantum:" + partner` to `(partner, "quantum:" + self)`, in the same pass. As AE2's
   Quantum Network Bridge, an end that unloads (its chunk or its dimension) leaves the index and the pair unlinks; it
   links again on load. Nothing loads chunks.
