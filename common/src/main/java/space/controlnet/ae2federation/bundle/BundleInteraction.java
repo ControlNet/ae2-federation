@@ -54,6 +54,8 @@ public final class BundleInteraction {
         var pos = event.getPos();
         if (!(level.getBlockState(pos).getBlock() instanceof FederationCableBlock)) return;
         var player = event.getEntity();
+        // NeoForge posts this before the game turns spectators away, so a spectator could otherwise build here.
+        if (player.isSpectator()) return;
         var stack = event.getItemStack();
         if (stack.is(Tags.Items.TOOLS_WRENCH)) {
             if (player.isSecondaryUseActive()) {
