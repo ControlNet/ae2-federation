@@ -152,7 +152,8 @@ public final class BeamConverterBlockEntity extends RouterBlockEntity {
                     member.stored = Math.min(CAPACITY, member.stored + part);
                     member.setChanged();
                 }
-                input += accepted;
+                // Only input while the rule is on is measured: the service reads it only then.
+                if (OperatingPowerRule.required()) input += accepted;
             }
             return accepted;
         }
