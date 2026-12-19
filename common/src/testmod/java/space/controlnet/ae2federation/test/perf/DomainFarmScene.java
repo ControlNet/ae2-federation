@@ -256,6 +256,11 @@ public final class DomainFarmScene implements BusScene {
         return helper.absolutePos(risers.getFirst().above());
     }
 
+    /** West of the first Router's middle, in level coordinates: free, and touching the Router's west face. */
+    public BlockPos besideFirstRouter() {
+        return helper.absolutePos(origin.offset(-1, routerY, routerZ));
+    }
+
     /** Breaks the plain cable joining the last subdomain to its Router, as a player does. */
     public void breakLastSubdomainCable() {
         helper.setBlock(subdomainCables.getLast(), Blocks.AIR);
