@@ -40,10 +40,11 @@ public final class ObservationPayloads {
                         case CLOSE -> CLIENT_STATES.close(payload.session());
                     }
                 }));
-        event.registrar("1").playToClient(FederationDomainStateSnapshotPayload.TYPE,
+        // "2": snapshots end with the counts of what a bounded snapshot left out (0.0.10).
+        event.registrar("2").playToClient(FederationDomainStateSnapshotPayload.TYPE,
                 FederationDomainStateSnapshotPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> CLIENT_STATES.apply(payload.envelope())));
-        event.registrar("1").playToClient(FederationDomainStateDeltaPayload.TYPE,
+        event.registrar("2").playToClient(FederationDomainStateDeltaPayload.TYPE,
                 FederationDomainStateDeltaPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> CLIENT_STATES.apply(payload.envelope())));
     }
