@@ -82,8 +82,16 @@ public final class CraftingProjectionService implements AutoCloseable {
     private long reconciledEpoch = Long.MIN_VALUE;
     private long ticks;
     private long sweeps;
-    /** Counts accepted pushes through projections, to tell which consumer pushed to a provider last. */
-    private long pushes;
+    /**
+     * The consumer whose CPU last pushed through a projection to each real provider. It is kept by the real provider,
+     * not its projection, so a projection withdrawn and made again does not hand an older consumer the returns.
+     */
+    private final Map<ICraftingProvider, NetworkId> lastPushers = new IdentityHashMap<>();
+    /**
+     * The pushed real providers by the action source they hand their returns with: a Federation Pattern Provider's
+     * Lane names the Provider's physical node, which publishes no crafting provider, so only the source tells it.
+     */
+    private final Map<IActionSource, ICraftingProvider> pushSources = new IdentityHashMap<>();
     /** The Federation links of the domain topology {@link #linksRegistry} had at {@link #linksTopology}. */
     private FederationLinks links;
     private Object linksRegistry;
@@ -357,6 +365,10 @@ public final class CraftingProjectionService implements AutoCloseable {
         for (var pair : List.copyOf(projected.keySet())) {
             if (!active.contains(pair)) withdraw(projected.remove(pair));
         }
+        var live = Collections.newSetFromMap(new IdentityHashMap<ICraftingProvider, Boolean>());
+        projected.values().forEach(entry -> live.addAll(entry.projections().keySet()));
+        lastPushers.keySet().retainAll(live);
+        pushSources.values().retainAll(live);
         syncRouters();
     }
 
@@ -411,7 +423,11 @@ public final class CraftingProjectionService implements AutoCloseable {
                 projection = new PatternProjection(real, (pushed, details, containerItems, inputs) -> {
                     var jobs = observeJobs(consumer);
                     return () -> {
-                        pushed.markPushed(++pushes);
+                        lastPushers.put(real, pair.consumer());
+                        if (real instanceof appeng.helpers.patternprovider.PatternProviderLogic logic) {
+                            pushSources.put(((space.controlnet.ae2federation.mixin.PatternProviderLogicAccess) (Object)
+                                    logic).ae2federation$getActionSource(), real);
+                        }
                         owe(pair, provider, details, containerItems, jobs);
                         var statistics = statistics();
                         statistics.pushed(pair.consumer(), pair.executing());
@@ -525,7 +541,7 @@ public final class CraftingProjectionService implements AutoCloseable {
             var router = new CraftingReturnRouter(network, grid, ledger, consumer -> linked(network, consumer)
                     ? federationDomains.grid(consumer).orElse(null) : null,
                     consumer -> settles(consumer, network) && jobsEnded(ledger, consumer),
-                    source -> pusher(grid, source), statistics());
+                    source -> pusher(grid, network, source), statistics());
             routers.put(grid, router);
             grid.getStorageService().addGlobalStorageProvider(router);
         });
@@ -548,44 +564,17 @@ public final class CraftingProjectionService implements AutoCloseable {
     /**
      * The consumer whose CPU pushed last, through a projection, to the real provider of {@code executing} that
      * {@code source} names, as AE2's pattern provider names itself when it hands its returns to its network; null when
-     * {@code source} is not such a provider or no consumer pushed to it.
+     * {@code source} is not such a provider, no consumer pushed to it, or that consumer no longer uses this network's
+     * crafting.
      */
-    private @Nullable NetworkId pusher(IGrid executing, IActionSource source) {
+    private @Nullable NetworkId pusher(IGrid executing, NetworkId executingId, IActionSource source) {
         var node = source.machine().map(IActionHost::getActionableNode).orElse(null);
         if (node == null || node.getGrid() != executing) return null;
         var provider = node.getService(ICraftingProvider.class);
-        if (provider == null) provider = sourceLogic(executing, source);
+        if (provider == null) provider = pushSources.get(source);
         if (provider == null) return null;
-        NetworkId consumer = null;
-        long latest = 0;
-        for (var entry : projected.entrySet()) {
-            if (entry.getValue().provider() != executing) continue;
-            var projection = entry.getValue().projections().get(provider);
-            if (projection != null && projection.lastPush() > latest) {
-                latest = projection.lastPush();
-                consumer = entry.getKey().consumer();
-            }
-        }
-        return consumer;
-    }
-
-    /**
-     * The projected pattern provider logic of {@code executing} that hands its returns with {@code source}. A Federation
-     * Pattern Provider's Lane names the Provider's physical node, which publishes no crafting provider of its own, so
-     * only the source object itself tells which Lane gave the return.
-     */
-    private @Nullable ICraftingProvider sourceLogic(IGrid executing, IActionSource source) {
-        for (var entry : projected.values()) {
-            if (entry.provider() != executing) continue;
-            for (var real : entry.projections().keySet()) {
-                if (real instanceof appeng.helpers.patternprovider.PatternProviderLogic logic
-                        && ((space.controlnet.ae2federation.mixin.PatternProviderLogicAccess) (Object) logic)
-                                .ae2federation$getActionSource() == source) {
-                    return real;
-                }
-            }
-        }
-        return null;
+        var consumer = lastPushers.get(provider);
+        return consumer != null && settles(consumer, executingId) ? consumer : null;
     }
 
     /** Whether {@code first} and {@code second} are joined through Federation Domains now. */
@@ -786,6 +775,8 @@ public final class CraftingProjectionService implements AutoCloseable {
         routers.clear();
         statuses.clear();
         jobLinks.clear();
+        lastPushers.clear();
+        pushSources.clear();
         federationDomains.clear();
     }
 }
