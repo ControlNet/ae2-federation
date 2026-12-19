@@ -49,6 +49,12 @@ for ref, model in generated.items():
             assert data['texture'][1:] in model['textures'], ref
             assert data.get('rotation', 0) in [0, 90, 180, 270]
 
+# Every texture a model names in this mod's namespace is shipped, not only the cable models' checked above.
+for ref, model in models.items():
+    for texture in model.get('textures', {}).values():
+        if texture.startswith(NS):
+            assert (BASE / 'textures' / (texture.split(':')[1] + '.png')).is_file(), ('missing texture', ref, texture)
+
 # Every shipped texture is drawn by a model or by the cable's code-built model.
 CODE_DRAWN = {NS + 'part/cable/dense/' + name for name in ('core', 'core_connected_1', 'core_connected_2',
                                                            'core_connected_3', 'core_connected_4',

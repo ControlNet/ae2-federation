@@ -30,7 +30,12 @@ def core_layers(project):
         name = node.get("name") or names.get(node["uuid"])
         if name not in CORE_LAYERS:
             raise ValueError(f"unknown core group {name}; use {', '.join(CORE_LAYERS)}")
+        if name in layers:
+            raise ValueError(f"core group {name} appears twice; each layer is one group")
         layers[name] = ids(node)
+    missing = [layer for layer in CORE_LAYERS if not layers.get(layer)]
+    if missing:
+        raise ValueError(f"core groups {', '.join(missing)} are missing or empty")
     return layers
 
 
