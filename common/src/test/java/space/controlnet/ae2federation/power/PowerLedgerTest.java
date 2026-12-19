@@ -25,6 +25,15 @@ final class PowerLedgerTest {
     }
 
     @Test
+    void inputSplitAcrossABodyPaysAUseOfTheSameSize() {
+        // 14 FE spread over twelve empty blocks sums to 13.999999999999998, which must still pay 14 FE/t.
+        var stored = new double[12];
+        java.util.Arrays.fill(stored, 14.0 * 16000 / (12 * 16000));
+        assertTrue(PowerLedger.drain(stored, 14));
+        for (var left : stored) assertTrue(left >= 0, "no buffer goes below zero");
+    }
+
+    @Test
     void aNewDomainThatCanPayRunsAtOnce() {
         var ledger = new PowerLedger();
         assertTrue(ledger.settle(new double[] {16000}, 20), "a domain seen for the first time does not wait");

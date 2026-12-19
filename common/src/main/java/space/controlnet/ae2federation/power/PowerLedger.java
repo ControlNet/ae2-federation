@@ -9,6 +9,7 @@ import java.util.Arrays;
  */
 public final class PowerLedger {
     public static final int RESTART_TICKS = 30;
+    private static final double ROUNDING = 1e-9;
 
     private boolean paid = true;
     // AE2 starts a grid long past its last change, so it is powered on its first paid tick.
@@ -40,11 +41,13 @@ public final class PowerLedger {
         if (use <= 0) return true;
         var total = 0.0;
         for (var amount : stored) total += amount;
-        if (total < use) {
+        // Input spread over a body's blocks sums back a hair short (14 FE over twelve blocks is 13.999999999999998),
+        // so a buffer within rounding of the use pays it.
+        if (total < use * (1 - ROUNDING)) {
             Arrays.fill(stored, 0);
             return false;
         }
-        var left = (total - use) / total;
+        var left = Math.max(0, (total - use) / total);
         for (var index = 0; index < stored.length; index++) stored[index] *= left;
         return true;
     }
