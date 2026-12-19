@@ -34,6 +34,7 @@ import space.controlnet.ae2federation.router.DeviceStructureUpdater;
 import space.controlnet.ae2federation.router.FormableDevice;
 import space.controlnet.ae2federation.router.RouterBlock;
 import space.controlnet.ae2federation.router.RouterBlockEntity;
+import space.controlnet.ae2federation.router.WrenchDismantle;
 
 /**
  * The ME Federation Quantum Cube: touching cube blocks form one body as a Router's do, and the body must be a solid
@@ -147,13 +148,19 @@ public final class QuantumCubeBlock extends BaseEntityBlock implements FormableD
             card.notifyUser(player, MemoryCardMessages.INVALID_MACHINE);
             return ItemInteractionResult.CONSUME;
         }
-        var result = QuantumLinkService.get(serverLevel.getServer()).bind(from, here);
+        var server = serverLevel.getServer();
+        // As AE2's tools: the player must be allowed to change every cube the binding changes, not just this one.
+        var result = QuantumLinkService.get(server).bind(from, here, cube -> {
+            var cubeLevel = server.getLevel(cube.dimension());
+            return cubeLevel != null && WrenchDismantle.permitted(player, cubeLevel, cube.pos());
+        });
         player.displayClientMessage(switch (result) {
             case BOUND -> Component.translatable(MESSAGE + "bound", from.pos().getX(), from.pos().getY(),
                     from.pos().getZ(), from.dimension().location().toString());
             case SAME_CUBE -> Component.translatable(MESSAGE + "same_cube");
             case CARD_CUBE_MISSING -> Component.translatable(MESSAGE + "card_cube_missing", from.pos().getX(),
                     from.pos().getY(), from.pos().getZ(), from.dimension().location().toString());
+            case NOT_PERMITTED -> Component.translatable(MESSAGE + "not_permitted");
         }, true);
         return ItemInteractionResult.CONSUME;
     }

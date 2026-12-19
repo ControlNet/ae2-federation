@@ -596,6 +596,7 @@
   "ae2federation.quantum_cube.bound": "Bound to the Quantum Cube at %s, %s, %s in %s",
   "ae2federation.quantum_cube.same_cube": "This is the cube on the Memory Card; use the card on the other cube",
   "ae2federation.quantum_cube.card_cube_missing": "The cube on the Memory Card, at %s, %s, %s in %s, is not loaded or no longer formed",
+  "ae2federation.quantum_cube.not_permitted": "You may not change one of the Quantum Cubes this binding would change",
   "config.jade.plugin_ae2federation.cable_capacity": "Federation Cable capacity count",
   "ae2federation.jade.bundle.title": "ME Bundled Federation Cable",
   "ae2federation.jade.bundle.shape": "%s×%s · capacity %s",

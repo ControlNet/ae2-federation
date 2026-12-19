@@ -33,6 +33,7 @@ import space.controlnet.ae2federation.router.FederationCableBlock;
 import space.controlnet.ae2federation.router.FormableDevice;
 import space.controlnet.ae2federation.router.RouterBlock;
 import space.controlnet.ae2federation.router.RouterBlockEntity;
+import space.controlnet.ae2federation.router.WrenchDismantle;
 
 /**
  * The ME Federation Beam Converter: FE goes in, and its domain runs on it. Touching converter blocks form one body as a
@@ -177,6 +178,10 @@ public final class BeamConverterBlock extends BaseEntityBlock implements Formabl
         }
         if (level instanceof ServerLevel serverLevel
                 && DeviceStructureUpdater.body(serverLevel, position) instanceof DeviceStructure.Valid body) {
+            // As AE2's tools, a refused block stops the turn without a word: every member turns, so each must be allowed.
+            for (var member : BlockPos.betweenClosed(body.min(), body.max())) {
+                if (!WrenchDismantle.permitted(player, level, member)) return ItemInteractionResult.FAIL;
+            }
             var turned = state.getValue(FACING).getOpposite();
             for (var member : BlockPos.betweenClosed(body.min(), body.max())) {
                 var memberState = level.getBlockState(member);

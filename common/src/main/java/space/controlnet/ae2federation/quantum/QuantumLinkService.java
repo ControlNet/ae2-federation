@@ -135,7 +135,7 @@ public final class QuantumLinkService {
     }
 
     /** What binding two cubes with a Memory Card did. */
-    public enum Bind { BOUND, SAME_CUBE, CARD_CUBE_MISSING }
+    public enum Bind { BOUND, SAME_CUBE, CARD_CUBE_MISSING, NOT_PERMITTED }
 
     /**
      * Binds the cube whose lowest block the card names to the cube whose lowest block is {@code to}, under a new pair
@@ -143,6 +143,14 @@ public final class QuantumLinkService {
      * one that is not loaded is cleared once it loads beside its rebound partner ({@link #tick}).
      */
     public Bind bind(GlobalPos from, GlobalPos to) {
+        return bind(from, to, cube -> true);
+    }
+
+    /**
+     * {@link #bind(GlobalPos, GlobalPos)} for a player: nothing changes unless {@code mayChange} allows every cube the
+     * binding writes, by its lowest block: both cubes and each loaded former partner it clears.
+     */
+    public Bind bind(GlobalPos from, GlobalPos to, java.util.function.Predicate<GlobalPos> mayChange) {
         if (from.equals(to)) return Bind.SAME_CUBE;
         var fromLevel = server.getLevel(from.dimension());
         var toLevel = server.getLevel(to.dimension());
@@ -153,16 +161,23 @@ public final class QuantumLinkService {
         for (var end : List.of(fromBody, toBody)) {
             if (end.anchor.pairId() != 0) dropped.add(end.anchor.pairId());
         }
+        var cleared = new java.util.ArrayList<Body>();
         for (var pairId : dropped) {
             for (var cube : index.members(pairId)) {
-                var level = level(cube.dimension());
-                var body = body(level, cube.min());
+                var body = body(level(cube.dimension()), cube.min());
                 if (body != null && body.anchor != fromBody.anchor && body.anchor != toBody.anchor
                         && body.anchor.pairId() == pairId) {
-                    QuantumCubeBlockEntity.bind(level, body.min, body.max, 0, null);
+                    cleared.add(body);
                 }
             }
         }
+        if (!mayChange.test(GlobalPos.of(fromLevel.dimension(), fromBody.min))
+                || !mayChange.test(GlobalPos.of(toLevel.dimension(), toBody.min))
+                || !cleared.stream().allMatch(body -> mayChange.test(GlobalPos.of(
+                        body.anchor.getLevel().dimension(), body.min)))) {
+            return Bind.NOT_PERMITTED;
+        }
+        for (var body : cleared) QuantumCubeBlockEntity.bind(body.anchor.getLevel(), body.min, body.max, 0, null);
         long id;
         do {
             id = toLevel.getRandom().nextLong();
