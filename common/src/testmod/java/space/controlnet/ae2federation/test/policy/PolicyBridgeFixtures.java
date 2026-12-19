@@ -192,6 +192,20 @@ public final class PolicyBridgeFixtures implements AutoCloseable {
         helper.assertTrue(bus != null && face != null, "Native Storage Bus and Interface parts must be placeable");
     }
 
+    /**
+     * The same the other way round, west of the first cables: an ME Storage Bus on the provider (outer) network facing
+     * an unconfigured ME Interface of the consumer (main) network, so each network's Bus reads the other's storage.
+     */
+    public void placeNativeStorageBusBack() {
+        bridges.nativePorts().placeCable(firstPosition.west(), AEColor.RED);
+        bridges.nativePorts().placeCable(firstPosition.north().west(), AEColor.BLUE);
+        var face = appeng.api.parts.PartHelper.setPart(helper.getLevel(), helper.absolutePos(firstPosition.west()),
+                Direction.NORTH, null, appeng.core.definitions.AEParts.INTERFACE.asItem());
+        var bus = appeng.api.parts.PartHelper.setPart(helper.getLevel(), helper.absolutePos(firstPosition.north().west()),
+                Direction.SOUTH, null, appeng.core.definitions.AEParts.STORAGE_BUS.asItem());
+        helper.assertTrue(bus != null && face != null, "Native Storage Bus and Interface parts must be placeable");
+    }
+
     public InvalidSecondCallbackProvider callbackProbe() {
         return callbackProbe;
     }

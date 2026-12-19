@@ -13,6 +13,7 @@
     "compat.CraftingGlobalProviderLifecycleMixin",
     "compat.CraftingServiceReceiptMixin",
     "compat.NetworkStorageAccess",
+    "compat.NetworkStorageReentryMixin",
     "compat.NetworkCraftingProvidersAccess",
     "compat.CraftingProviderStateAccess",
     "compat.StorageServiceProviderStateMixin"

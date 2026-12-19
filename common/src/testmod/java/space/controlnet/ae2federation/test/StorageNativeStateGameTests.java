@@ -162,6 +162,49 @@ public final class StorageNativeStateGameTests {
         });
     }
 
+    /**
+     * Each network has an ME Storage Bus facing an unconfigured ME Interface of the other, and the outer network
+     * consumes the main one by a storage rule. A third network reading that rule's projection of the main network reads
+     * the main drive, then the main Bus, the outer network and the outer Bus back into the main network: the main drive
+     * must still count once there.
+     */
+    @GameTest(templateNamespace = FederationTestMod.MOD_ID, template = "harness_native_smoke",
+            timeoutTicks = 400, required = true, manualOnly = true)
+    public static void storageBusMutualLoopCountsOnce(GameTestHelper helper) {
+        var fixtures = new PolicyBridgeFixtures(helper, FIRST);
+        fixtures.installStorageCells();
+        var phase = new int[] {0};
+        helper.succeedWhen(() -> {
+            if (phase[0] == 0) {
+                helper.assertTrue(fixtures.networksSettled(), "Waiting for the loop networks");
+                helper.assertValueEqual(main(fixtures).insert(IRON, 7, Actionable.MODULATE, SOURCE), 7L,
+                        "The main network's drive takes its own iron before the Buses exist");
+                fixtures.placeNativeStorageBusToInterface();
+                fixtures.placeNativeStorageBusBack();
+                fixtures.placeSecondBridge();
+                phase[0] = 1;
+                helper.assertTrue(false, "Waiting for the Storage Buses and the Bridge");
+            }
+            helper.assertTrue(fixtures.secondBridgeReady(), "Waiting for the loop Federation Domain");
+            helper.assertValueEqual(outer(fixtures).getAvailableStacks().get(IRON) > 0, true,
+                    "Waiting for the outer Bus to read the main network");
+            var key = new PolicyKey(fixtures.outerNetwork(), fixtures.mainNetwork(), PolicyCapability.STORAGE);
+            var policies = PolicyService.get(helper.getLevel());
+            if (policies.revision(key).equals(PolicyRevision.NONE)) {
+                policies.edit(new PolicyEdit(key, PolicyRevision.NONE, PolicyRule.storageDefaults()));
+            }
+            var projection = StorageMountService.get(helper.getLevel()).projection(key);
+            helper.assertTrue(projection != null, "Waiting for the outer network's projection of the main one");
+            GameTestChecks.once(helper, () -> {
+                helper.assertValueEqual(projection.getAvailableStacks().get(IRON), 7L,
+                        "The projection counts the main drive once, not again through both Buses");
+                helper.assertValueEqual(projection.extract(IRON, 8, Actionable.SIMULATE, SOURCE), 7L,
+                        "The projection offers no more iron than the main network holds");
+                fixtures.close();
+            });
+        });
+    }
+
     private static MEStorage main(PolicyBridgeFixtures fixtures) {
         return fixtures.mainGrid().getStorageService().getInventory();
     }

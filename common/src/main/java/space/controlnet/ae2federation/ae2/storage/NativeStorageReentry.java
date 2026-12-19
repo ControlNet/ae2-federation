@@ -17,7 +17,9 @@ import space.controlnet.ae2federation.mixin.compat.NetworkStorageAccess;
  * <p>The source network is in use when its {@link NetworkStorage} is inside one of its own operations (AE2's private
  * {@code mountsInUse} flag, read through an accessor because AE2 exposes no API for it) or when a projection of it is
  * already executing higher on this thread's stack (a third network reading the source through the same loop). A
- * re-entered projection behaves as AE2's own recursion guard does: it lists nothing and accepts nothing.
+ * re-entered projection behaves as AE2's own recursion guard does: it lists nothing and accepts nothing. While a
+ * projection runs, the source network's own storage does the same ({@code NetworkStorageReentryMixin}): the projection
+ * reads the drives directly, so a loop back into that storage would count them again.
  */
 public final class NativeStorageReentry {
     private static final ThreadLocal<Set<MEStorage>> ENTERED =
@@ -35,6 +37,11 @@ public final class NativeStorageReentry {
             return false;
         }
         return ENTERED.get().add(network);
+    }
+
+    /** Whether a projection of {@code network} runs higher on this thread's stack. */
+    public static boolean entered(MEStorage network) {
+        return ENTERED.get().contains(network);
     }
 
     public static void exit(MEStorage network) {

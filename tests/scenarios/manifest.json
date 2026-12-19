@@ -333,6 +333,7 @@
     {"id":"p2p.channel-shortage","backend":"gametest","testId":"p2pchannelshortage","structure":"ae2federation_test:harness_native_smoke","assertions":5},
 {"id":"storage.held-native-state","backend":"gametest","testId":"storageheldnativestate","structure":"ae2federation_test:harness_native_smoke","assertions":31},
     {"id":"storage.bus-loop-counts-once","backend":"gametest","testId":"storagebusloopcountsonce","structure":"ae2federation_test:harness_native_smoke","assertions":7},
+    {"id":"storage.mutual-bus-loop-counts-once","backend":"gametest","testId":"storagebusmutualloopcountsonce","structure":"ae2federation_test:harness_native_smoke","assertions":2},
     {"id":"storage.chain-bus-loop-counts-once","backend":"gametest","testId":"chainstoragebusloopcountsonce","structure":"ae2federation_test:harness_native_smoke","assertions":6},
     {"id":"storage.source-index-forgets-dismantled","backend":"gametest","testId":"storagesourceindexforgetsdismantlednetwork","structure":"ae2federation_test:harness_native_smoke","assertions":2},
     {"id":"provenance.multi-entry","backend":"gametest","testId":"provenancemultientry","structure":"ae2federation_test:harness_native_smoke","assertions":10},
