@@ -24,6 +24,18 @@ final class QuantumPairIndexTest {
     }
 
     @Test
+    void aCopyDoesNotLinkToItsOriginalWhileThePartnerIsUnloaded() {
+        var index = new QuantumPairIndex();
+        // A at 0 is bound to B at 10, which is not loaded; D at 20 is a copy of A, so it names B too.
+        var original = bound(0, 5, 10);
+        var copy = bound(20, 5, 10);
+        index.put(original);
+        index.put(copy);
+        assertEquals(Status.Kind.PARTNER_NOT_LOADED, index.status(original).kind());
+        assertEquals(Status.Kind.PARTNER_NOT_LOADED, index.status(copy).kind());
+    }
+
+    @Test
     void aCopiedCubeLeavesThePairLinkedAndIsStale() {
         var index = new QuantumPairIndex();
         var first = bound(0, 5, 10);

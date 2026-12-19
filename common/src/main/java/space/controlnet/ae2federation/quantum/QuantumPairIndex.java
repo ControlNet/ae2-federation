@@ -120,6 +120,12 @@ public final class QuantumPairIndex {
             for (var member : members) {
                 if (!member.key().equals(cube.key())) partner = member;
             }
+            // Two cubes that each name where their partner was bound are a pair only if they name each other: a copy
+            // made while the partner was unloaded names that partner, not the cube it copies.
+            if (partner != null && cube.boundTo() != null && partner.boundTo() != null
+                    && mutualPartner(cube, members) == null) {
+                partner = null;
+            }
         }
         if (partner == null) return new Status(Status.Kind.PARTNER_NOT_LOADED, null);
         if (partner.section() != cube.section()) return new Status(Status.Kind.WRONG_SIZE, null);
