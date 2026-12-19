@@ -32,6 +32,8 @@ public final class OperatingPowerService {
     private static final Map<MinecraftServer, OperatingPowerService> SERVICES = new WeakHashMap<>();
     /** How many ticks of input and use the gauge weighs before it calls a domain draining: five seconds. */
     static final int FLOW_WINDOW_TICKS = 100;
+    /** How often a plan that met a converter body it could not judge (part of it unloaded) is made again. */
+    static final int UNRESOLVED_RETRY_TICKS = 20;
 
     private final Map<FederationDomainId, PowerLedger> ledgers = new HashMap<>();
     private final Map<FederationDomainId, Reading> readings = new HashMap<>();
@@ -42,6 +44,7 @@ public final class OperatingPowerService {
     private FederationDomainRegistry plannedRegistry;
     private long plannedRevision = -1;
     private double plannedMultiplier = Double.NaN;
+    private int unresolvedTicks;
 
     private OperatingPowerService() {
     }
@@ -101,6 +104,17 @@ public final class OperatingPowerService {
             plannedRegistry = registry;
             plannedRevision = registry.evidenceRevision();
             plannedMultiplier = OperatingPowerRule.multiplier();
+            unresolvedTicks = 0;
+        } else if (++unresolvedTicks >= UNRESOLVED_RETRY_TICKS) {
+            // A body's unloaded neighbour can load again without any change the registry counts.
+            unresolvedTicks = 0;
+            var retry = plans.entrySet().stream().filter(entry -> entry.getValue().unresolved()).map(Map.Entry::getKey)
+                    .toList();
+            if (!retry.isEmpty()) {
+                var next = new HashMap<>(plans);
+                next.putAll(plan(server, registry, retry));
+                plans = next;
+            }
         }
         var live = new HashSet<FederationDomainId>();
         for (var domain : domains) {
@@ -182,6 +196,7 @@ public final class OperatingPowerService {
                     .orElse(CableCrossSection.ONE_BY_ONE);
             var bodies = new ArrayList<Body>();
             var converters = new ArrayList<ConverterSite>();
+            boolean unresolved = false;
             for (var node : evidence) {
                 var level = levels.get(node.nodeId().dimension());
                 if (node.kind() != FederationDomainNodeKind.CONVERTER || level == null) continue;
@@ -192,17 +207,22 @@ public final class OperatingPowerService {
                             bodies.add(judged);
                             return judged;
                         });
+                unresolved |= body.result() instanceof DeviceStructure.Unknown;
                 var matches = body.section().filter(section::equals).isPresent();
                 converters.add(new ConverterSite(level, position, matches, body.site(node.nodeId().dimension(), position,
                         matches)));
             }
-            plans.put(id, new Plan(OperatingPowerCosts.use(evidence), section, List.copyOf(converters)));
+            plans.put(id, new Plan(OperatingPowerCosts.use(evidence), section, List.copyOf(converters), unresolved));
         }
         return plans;
     }
 
-    /** What a domain uses, the cross-section its converters must have, and where they are. */
-    private record Plan(OperatingPowerCosts.Use use, CableCrossSection section, List<ConverterSite> converters) {
+    /**
+     * What a domain uses, the cross-section its converters must have, and where they are; {@code unresolved} when a
+     * converter's body reached into an unloaded chunk, so whether it matches is not known yet.
+     */
+    private record Plan(OperatingPowerCosts.Use use, CableCrossSection section, List<ConverterSite> converters,
+            boolean unresolved) {
     }
 
     private record ConverterSite(ServerLevel level, BlockPos position, boolean matches, BodySite body) {
@@ -237,6 +257,8 @@ public final class OperatingPowerService {
     /** A converter body as judged when planning, and the cross-section of its front if it is one. */
     private record Body(ServerLevel level, DeviceStructure.Result result, Optional<CableCrossSection> section) {
         static Body of(ServerLevel level, BlockPos position) {
+            // Never load a chunk to judge a body: an unloaded converter is judged again once it loads.
+            if (!level.isLoaded(position)) return new Body(level, DeviceStructure.Unknown.INSTANCE, Optional.empty());
             var state = level.getBlockState(position);
             if (!(state.getBlock() instanceof BeamConverterBlock)) {
                 return new Body(level, DeviceStructure.Unknown.INSTANCE, Optional.empty());
