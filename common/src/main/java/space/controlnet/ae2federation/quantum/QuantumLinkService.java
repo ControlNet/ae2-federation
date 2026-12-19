@@ -77,6 +77,9 @@ public final class QuantumLinkService {
         dirty.clear();
         for (var pairId : pairs) {
             for (var cube : index.members(pairId)) {
+                // A cube bound again since it last reported (its chunk loaded but not ticking) reports its new pair
+                // itself; acting on the old entry would clear the new binding.
+                if (!holds(cube)) continue;
                 if (index.copy(cube) || index.partnerRebound(cube) && !partnerHolds(cube)) {
                     // Its blocks lose the pair id; the cube then reports itself unbound.
                     unbind(cube);
@@ -108,6 +111,14 @@ public final class QuantumLinkService {
         return level != null && level.isLoaded(to.min())
                 && level.getBlockEntity(to.min()) instanceof QuantumCubeBlockEntity there
                 && there.pairId() == cube.pairId();
+    }
+
+    /** Whether the cube's lowest block still holds the pair id the index has for it. */
+    private boolean holds(Cube cube) {
+        var level = level(cube.dimension());
+        return level != null && level.isLoaded(cube.min())
+                && level.getBlockEntity(cube.min()) instanceof QuantumCubeBlockEntity anchor
+                && anchor.pairId() == cube.pairId();
     }
 
     private void unbind(Cube cube) {
@@ -146,7 +157,8 @@ public final class QuantumLinkService {
             for (var cube : index.members(pairId)) {
                 var level = level(cube.dimension());
                 var body = body(level, cube.min());
-                if (body != null && body.anchor != fromBody.anchor && body.anchor != toBody.anchor) {
+                if (body != null && body.anchor != fromBody.anchor && body.anchor != toBody.anchor
+                        && body.anchor.pairId() == pairId) {
                     QuantumCubeBlockEntity.bind(level, body.min, body.max, 0, null);
                 }
             }
