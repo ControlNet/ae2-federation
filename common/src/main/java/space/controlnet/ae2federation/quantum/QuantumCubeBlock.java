@@ -34,7 +34,6 @@ import space.controlnet.ae2federation.router.DeviceStructureUpdater;
 import space.controlnet.ae2federation.router.FormableDevice;
 import space.controlnet.ae2federation.router.RouterBlock;
 import space.controlnet.ae2federation.router.RouterBlockEntity;
-import space.controlnet.ae2federation.router.WrenchDismantle;
 
 /**
  * The ME Federation Quantum Cube: touching cube blocks form one body as a Router's do, and the body must be a solid
@@ -149,10 +148,11 @@ public final class QuantumCubeBlock extends BaseEntityBlock implements FormableD
             return ItemInteractionResult.CONSUME;
         }
         var server = serverLevel.getServer();
-        // As AE2's tools: the player must be allowed to change every cube the binding changes, not just this one.
+        // The player must be allowed to change every cube the binding changes, not just this one. AE2's tools ask the
+        // player's own level, which refuses any block in another dimension, so each cube's level is asked instead.
         var result = QuantumLinkService.get(server).bind(from, here, cube -> {
             var cubeLevel = server.getLevel(cube.dimension());
-            return cubeLevel != null && WrenchDismantle.permitted(player, cubeLevel, cube.pos());
+            return cubeLevel != null && cubeLevel.mayInteract(player, cube.pos());
         });
         player.displayClientMessage(switch (result) {
             case BOUND -> Component.translatable(MESSAGE + "bound", from.pos().getX(), from.pos().getY(),
