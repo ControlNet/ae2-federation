@@ -199,6 +199,27 @@ public final class FederationStatisticsView {
         request.accept(next);
     }
 
+    /**
+     * The networks the statistics hold: those the topology shows, in its order and colours, then those a large domain's
+     * shortened choices left out, by id, so the totals still count every network.
+     */
+    private List<Net> nets(StatisticsPayload.Snapshot<?> data) {
+        var nets = new ArrayList<Net>();
+        var named = new java.util.HashSet<String>();
+        for (var net : networks) {
+            if (!data.networks().containsKey(net.id())) continue;
+            nets.add(net);
+            named.add(net.id());
+        }
+        int index = networks.size();
+        for (var id : new java.util.TreeSet<>(data.networks().keySet())) {
+            if (named.contains(id)) continue;
+            nets.add(new Net(id, FederationTheme.networkAccent(index++), FederationTopologyView.displayName(id, ""),
+                    space.controlnet.ae2federation.identity.NetworkId.tag(id)));
+        }
+        return nets;
+    }
+
     /** The topology's member networks, in its order, so each keeps the colour it has there. */
     void acceptChoices(JsonObject root) {
         if (!root.has("networks")) return;
@@ -524,7 +545,7 @@ public final class FederationStatisticsView {
         }
         int n = data.range().buckets();
         var observed = data.observed();
-        var shownNets = networks.stream().filter(net -> data.networks().containsKey(net.id())).toList();
+        var shownNets = nets(data);
         boolean all = network == null;
         for (var net : shownNets) {
             if (shown == Metric.FEDPOWER || !all && !net.id().equals(network)) continue;
@@ -563,8 +584,7 @@ public final class FederationStatisticsView {
             figure.empty = tr("waiting");
             return figure;
         }
-        power(figure, networks.stream().filter(net -> data.networks().containsKey(net.id())).toList(),
-                data.range().buckets());
+        power(figure, nets(data), data.range().buckets());
         return figure;
     }
 
