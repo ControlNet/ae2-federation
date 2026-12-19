@@ -623,8 +623,11 @@ public final class CraftingProjectionService implements AutoCloseable {
         var jobs = new HashMap<NetworkId, Jobs>();
         for (var owed : ledger.entries()) {
             var consumer = federationDomains.grid(owed.consumer()).orElse(null);
-            if (consumer == null || CraftingReturnRouter.waiting(consumer, owed.key(), owed.amount()) > 0) continue;
+            if (consumer == null) continue;
+            // Read before the skip below, so the jobs that ended are marked and forgotten even for a consumer whose
+            // CPUs always wait for something: otherwise it keeps every job it ever ran.
             var state = jobs.computeIfAbsent(owed.consumer(), network -> jobs(ledger, network));
+            if (CraftingReturnRouter.waiting(consumer, owed.key(), owed.amount()) > 0) continue;
             if (state.outOfSight() || !state.finished()) continue;
             var executing = federationDomains.grid(owed.executing()).orElse(null);
             if (owed.held() > 0 && executing != null && executing != consumer
