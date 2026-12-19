@@ -383,6 +383,19 @@ final class FederationTopologyView {
         refresh();
     }
 
+    /**
+     * A member's status from the graph, or, when the bounded graph of a large domain leaves it out, from its own facts:
+     * online while its Grid has power. Without either it is still pending.
+     */
+    private String memberStatus(String member, @org.jetbrains.annotations.Nullable JsonObject facts) {
+        var status = memberStatus.get(member);
+        return status != null ? status : powered(facts) ? "online" : "pending";
+    }
+
+    private static boolean powered(@org.jetbrains.annotations.Nullable JsonObject facts) {
+        return facts != null && facts.has("powered") && facts.get("powered").getAsBoolean();
+    }
+
     /** Device-to-network membership and live network status come from the scoped graph projection. */
     void accept(String encoded) {
         if (encoded.isEmpty()) return;
@@ -1185,9 +1198,8 @@ final class FederationTopologyView {
             if (energy != null) energy[0] = figures == null ? -1 : figures.fraction();
             // Nothing for an online, confirmed network; otherwise what needs attention: an identity in doubt, then low
             // energy. A related domain's network is not in this domain's graph; it reads online while its Grid has power.
-            var status = memberStatus.getOrDefault(network.member(), "pending");
-            boolean online = network.foreign() ? facts != null && facts.has("powered") && facts.get("powered").getAsBoolean()
-                    : status.equals("online");
+            var status = memberStatus(network.member(), facts);
+            boolean online = network.foreign() ? powered(facts) : status.equals("online");
             int stateColor;
             Component detail;
             if (!identityState.equals("settled") && !identityState.isEmpty()) {
@@ -1781,7 +1793,7 @@ final class FederationTopologyView {
                         + facts.get("y").getAsInt() + ", " + facts.get("z").getAsInt())
                 : Component.empty());
         identity.style(style -> style.tooltips(Component.literal(network.id())));
-        var status = memberStatus.getOrDefault(network.member(), "pending");
+        var status = memberStatus(network.member(), facts);
         var identityState = identityState(network);
         var explanation = Component.empty();
         if (!identityState.isEmpty() && !identityState.equals("settled")) {
