@@ -1,8 +1,10 @@
 package space.controlnet.ae2federation.compat;
 
+import appeng.api.config.Actionable;
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.crafting.ICraftingPlan;
+import appeng.api.networking.security.IActionSource;
 import appeng.api.parts.PartHelper;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.util.AEColor;
@@ -16,6 +18,7 @@ import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -37,6 +40,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import space.controlnet.ae2federation.crafting.projection.CraftingProjectionService;
+import space.controlnet.ae2federation.crafting.projection.CraftingReturnLedger;
+import space.controlnet.ae2federation.identity.NetworkId;
 import space.controlnet.ae2federation.observability.statistics.StatisticsNames;
 import space.controlnet.ae2federation.observability.statistics.StatisticsRange;
 
@@ -176,6 +182,73 @@ public final class DataEnergisticsCompatGameTests {
                         "The Trinity planner must make the consumer's plan, not " + TrinityDataCore.describe(plan)))
                 .craftingOnly().outputStoredOnConsumer().mergingAfterPush();
         helper.succeedWhen(scene::tick);
+    }
+
+    /**
+     * A projected processing job on a Trinity Data Core is watched at the core by its crafting id, not as an unknown
+     * CPU's: the Trinity leaves the Grid's CPU list whenever its core pauses, as while its chunk is unloaded, and an
+     * unknown job would then count as ended, its late output going to storage. While the job runs, the core proves no
+     * job ended; once it really ended, the core's own runtime proves it, read from a saved ledger copy with no link of
+     * the job in memory. As {@link IndependentCpuRetirementScene}, the test runs the chest machine.
+     */
+    @GameTest(templateNamespace = "ae2federation_test", template = "matter_fabrication_well", timeoutTicks = 1200)
+    @FederationOnly("the ledger's watch of a Trinity job")
+    public static void trinityDataCoreRetirement(GameTestHelper helper) {
+        var scene = new AddonCraftingScene(helper, "ae2:pattern_provider", "minecraft:chest", List.of(), true);
+        var trinity = new TrinityDataCore(helper);
+        scene.consumerCpuStructure(test -> trinity.place(), () -> trinity.ready(scene.consumerGrid()))
+                .craftingOnly().requesting(1);
+        var stone = AEItemKey.of(Items.STONE);
+        var core = helper.absolutePos(TrinityDataCore.CONTROLLER);
+        var saved = new CraftingReturnLedger[1];
+        var recorded = new CraftingReturnLedger.Job[1];
+        helper.succeedWhen(() -> {
+            if (!scene.submitted()) scene.tick();
+            var consumer = scene.bridge().mainNetwork();
+            if (saved[0] == null) {
+                var ledger = CraftingReturnLedger.get(helper.getLevel());
+                helper.assertValueEqual(ledger.owed(scene.bridge().outerNetwork(), consumer, stone), 1L,
+                        "The Trinity job dispatched its processing input");
+                var jobs = ledger.jobs(consumer);
+                helper.assertFalse(ledger.hasUnknownJobs(consumer),
+                        "The Trinity job must be watched by its core, not as an unknown CPU's; watched: " + jobs);
+                helper.assertTrue(jobs.size() == 1 && !jobs.getFirst().nativeCpu() && jobs.getFirst().cpu().equals(core),
+                        "One add-on job at the Trinity Data Core " + core + " must be watched: " + jobs);
+                recorded[0] = jobs.getFirst();
+                var owner = helper.getLevel().getBlockEntity(core);
+                helper.assertFalse(IndependentCpuRetirementScene.terminal(owner, recorded[0].craftingId()),
+                        "The running job has not ended");
+                helper.assertFalse(IndependentCpuRetirementScene.terminal(owner, UUID.randomUUID()),
+                        "A live job on the core prevents historical terminal inference there");
+                saved[0] = CraftingReturnLedger.load(ledger.save(new CompoundTag(), helper.getLevel().registryAccess()),
+                        helper.getLevel().registryAccess());
+                var machine = helper.<net.minecraft.world.level.block.entity.ChestBlockEntity>getBlockEntity(
+                        AddonCraftingScene.PROVIDER.east());
+                helper.assertValueEqual(machine.countItem(Items.COBBLESTONE), 1, "The test machine consumes one real input");
+                machine.clearContent();
+                helper.assertValueEqual(scene.bridge().outerGrid().getStorageService().getInventory().insert(stone, 1,
+                        Actionable.MODULATE, IActionSource.empty()), 1L,
+                        "The test machine emits exactly one real output");
+                helper.fail("Waiting for the Trinity job to end");
+            }
+            helper.assertTrue(scene.consumerGrid().getCraftingService().getCpus().stream().noneMatch(cpu -> cpu.isBusy()),
+                    "The Trinity job completes");
+            try {
+                var service = CraftingProjectionService.get(helper.getLevel());
+                var links = service.getClass().getDeclaredField("jobLinks");
+                links.setAccessible(true);
+                ((Map<?, ?>) links.get(service)).remove(recorded[0].craftingId());
+                var end = service.getClass().getDeclaredMethod("end", CraftingReturnLedger.class, NetworkId.class,
+                        CraftingReturnLedger.Job.class);
+                end.setAccessible(true);
+                var actual = end.invoke(service, saved[0], consumer, recorded[0]);
+                helper.assertTrue(actual == CraftingReturnLedger.JobEnd.TERMINATED
+                        || actual == CraftingReturnLedger.JobEnd.DONE,
+                        "A loaded Trinity Data Core with no busy job must resolve the ended job: " + actual);
+            } catch (ReflectiveOperationException exception) {
+                throw new IllegalStateException(exception);
+            }
+        });
     }
 
     /**

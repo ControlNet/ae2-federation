@@ -115,7 +115,7 @@ final class IndependentCpuRetirementScene {
         }
     }
 
-    private static boolean terminal(net.minecraft.world.level.block.entity.BlockEntity owner, java.util.UUID id) {
+    static boolean terminal(net.minecraft.world.level.block.entity.BlockEntity owner, java.util.UUID id) {
         try {
             var type = Class.forName("space.controlnet.ae2federation.crafting.projection.CraftingCpuLifecycle");
             var method = type.getDeclaredMethod("terminated", net.minecraft.world.level.block.entity.BlockEntity.class,

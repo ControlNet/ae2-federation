@@ -551,6 +551,11 @@ configurations {
         canBeResolved = true
         description = 'Neo ECO 21.2, beside the 21.3 of addonApi; one configuration resolves only one of the two.'
     }
+    dataEnergistics340Api {
+        canBeConsumed = false
+        canBeResolved = true
+        description = 'Data Energistics 3.4.0, beside the 3.3.5 of dataEnergisticsApi; one configuration resolves only one of the two.'
+    }
     appliedFluxCompatibility {
         canBeConsumed = false
         canBeResolved = true
@@ -578,7 +583,7 @@ configurations {
 }
 
 sourceSets.main.compileClasspath += configurations.jadeApi + configurations.dataEnergisticsApi + configurations.addonApi +
-        configurations.neoEco212Api
+        configurations.neoEco212Api + configurations.dataEnergistics340Api
 sourceSets.test.compileClasspath += configurations.dataEnergisticsApi
 sourceSets.test.runtimeClasspath += configurations.dataEnergisticsApi
 
@@ -593,9 +598,12 @@ dependencies {
     // Jade 15.10.6 for 1.21.1 NeoForge (Modrinth version eYz2YBGT); optional, only its plugin class refers to it.
     // Not compileOnly: test source sets run with the main compile classpath, and a loaded Jade breaks fake players.
     jadeApi('maven.modrinth:jade:eYz2YBGT')
-    // Data Energistics 3.3.5 (CurseForge project 1565514, file 9095664); only its plugin class refers to it, and it also
-    // links against 3.4.0. The compat runs pin 3.3.5 (3.4.0's in-place upgrade throws).
+    // Data Energistics 3.3.5 (CurseForge project 1565514, file 9095664); only its compat classes refer to it. The compat
+    // runs pin 3.3.5 (3.4.0's in-place upgrade throws). 3.4.0 (file 9449535) moved the Trinity Data Core's block entity,
+    // so the CPU adapter's anchor for it compiles against 3.4.0. Classes in both jars come from 3.3.5; what our
+    // adapters call in them is in both.
     dataEnergisticsApi('curse.maven:data-energistics-1565514:9095664')
+    dataEnergistics340Api('curse.maven:data-energistics-1565514:9449535') { transitive = false }
     // Add-ons whose public API compat/<mod id>/*Direct classes call; each gate loads its Direct class only after it
     // recognised one of the add-on's classes. The versions are the ones the compat profiles run.
     // Neo ECO 21.3.1 (Modrinth udZtKfzP/9CVma3OJ). 21.3.0 moved its CPU classes, so the CPU adapter for 21.2 compiles
