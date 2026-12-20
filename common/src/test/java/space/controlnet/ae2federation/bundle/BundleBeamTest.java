@@ -245,6 +245,38 @@ final class BundleBeamTest {
                 beam(set, new BlockPos(3, 0, 0)).orElseThrow());
     }
 
+    /** The corner beam of layer x 3 of a 3x3 run along X, x 0..8, with a 3x3 branch south over x 3..5. */
+    private static BundleBeam branchBeam(BundleLook.Contacts contacts) {
+        var set = new BundleSet();
+        set.form(new BundleSegment(new BlockPos(0, 0, 0), new BlockPos(8, 2, 2), Direction.Axis.X));
+        set.form(new BundleSegment(new BlockPos(3, 0, 3), new BlockPos(5, 2, 5), Direction.Axis.Z));
+        java.util.function.Function<BlockPos, Optional<BundleLook>> looks =
+                pos -> BundleLook.of(pos, cell -> set.at(cell).map(BundleSet.Membership::segment), contacts);
+        var corner = new BlockPos(3, 0, 0);
+        return BundleBeam.of(corner, set.at(corner).orElseThrow().segment(), looks.apply(corner).orElseThrow(),
+                layers -> looks.apply(corner.relative(Direction.Axis.X, layers))).orElseThrow();
+    }
+
+    @Test
+    void aBranchBoxTurnsIntoEachDeviceAtTheLayersItTakes() {
+        var through = mask(Direction.EAST, Direction.WEST, Direction.SOUTH);
+        // A body over all three layers turns at the box's middle.
+        assertEquals(new BundleBeam(Direction.Axis.X, through | mask(Direction.UP), 3, 3),
+                branchBeam(topDevices(3, 5, true)));
+        // A one-layer body on the first layer turns there, half a layer in, not at the box's middle.
+        var first = branchBeam(topDevices(3, 3, true));
+        assertEquals(through, first.mask());
+        assertEquals(mask(Direction.UP), first.turnsAt(1));
+        // A body over the last two layers turns at their boundary, two layers in.
+        var lastTwo = branchBeam(topDevices(4, 5, true));
+        assertEquals(through, lastTwo.mask());
+        assertEquals(mask(Direction.UP), lastTwo.turnsAt(4));
+        // Two one-layer devices side by side on the first two layers turn once each.
+        var two = branchBeam(topDevices(3, 4, false));
+        assertEquals(mask(Direction.UP), two.turnsAt(1));
+        assertEquals(through | mask(Direction.UP), two.mask(), "the middle layer's own device turns at the middle");
+    }
+
     @Test
     void otherCrossSectionsDrawABeamPerCell() {
         var set = new BundleSet();

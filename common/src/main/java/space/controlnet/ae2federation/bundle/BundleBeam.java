@@ -11,17 +11,35 @@ import space.controlnet.ae2federation.router.CableVisualConnections;
  * Where a 2x2 or 3x3 bundle's one beam runs: down the middle of its cross-section, not one beam per cell. The cell at
  * the low corner of each layer draws it, as an ordinary cable's beam stretched over a box from that cell: {@code side}
  * cells wide across the bundle and {@code length} layers along it. Where a branch leaves, the box takes every layer the
- * branch covers, so the junction sits on the branch's own beam. The beam also turns toward a device that takes a whole
+ * branch covers, so the junction sits on the branch's own beam; a device body there turns the beam at the middle of the
+ * layers of the box it takes, which is the box's middle only when it takes all of them or the middle one alone. The
+ * beam also turns toward a device that takes a whole
  * side row of its layer, as an ordinary cable's beam runs into a device, once for every stretch of layers one device
  * body takes: at the middle layer, or between the two middle ones, whose box then covers both. Every other cell draws
  * none ({@code length} 0), and neither does a layer an earlier layer's box covers.
  *
- * @param mask the sides the stretched beam leaves through, as {@link CableVisualConnections#mask} encodes them
+ * @param mask the sides the stretched beam leaves through at the middle of its box, as
+ *        {@link CableVisualConnections#mask} encodes them
+ * @param turns the sides it turns toward elsewhere along a branch's box, six bits as in {@code mask} for each
+ *        half-layer from the box's low end ({@link #turnsAt})
  */
-public record BundleBeam(Direction.Axis axis, int mask, int length, int side) {
+public record BundleBeam(Direction.Axis axis, int mask, int length, int side, int turns) {
+    /** A beam that turns only at the middle of its box. */
+    public BundleBeam(Direction.Axis axis, int mask, int length, int side) {
+        this(axis, mask, length, side, 0);
+    }
+
     /** A 2x2 bundle's beam. */
     public BundleBeam(Direction.Axis axis, int mask, int length) {
         this(axis, mask, length, 2);
+    }
+
+    /**
+     * The sides the beam turns toward {@code half} half-layers from its box's low end, 1 to {@code 2 * length - 1},
+     * other than at the box's middle ({@code mask}).
+     */
+    public int turnsAt(int half) {
+        return turns >>> 6 * (half - 1) & 63;
     }
 
     /**
@@ -39,14 +57,33 @@ public record BundleBeam(Direction.Axis axis, int mask, int length, int side) {
         var after = before.getOpposite();
         if (look.jointsBefore() != 0) return Optional.of(none);
         if (look.jointsAfter() == 0) return Optional.of(plain(look, layer, before, after, side));
-        int mask = (leaves(look, before) ? bit(before) : 0) | contacts(look);
+        int mask = leaves(look, before) ? bit(before) : 0;
         // A branch covers as many layers as the bundle is wide; the far one decides whether the run goes on.
         if (layer.apply(side - 1).filter(far -> leaves(far, after)).isPresent()) mask |= bit(after);
-        for (int next = 1; next < side; next++) mask |= layer.apply(next).map(BundleBeam::contacts).orElse(0);
         for (var toward : Direction.values()) {
             if (look.jointAfter(toward)) mask |= bit(toward);
         }
-        return Optional.of(new BundleBeam(axis, mask, side, side));
+        var looks = new java.util.ArrayList<Optional<BundleLook>>();
+        looks.add(Optional.of(look));
+        for (int next = 1; next < side; next++) looks.add(layer.apply(next));
+        int turns = 0;
+        for (var toward : Direction.values()) {
+            // BundleLook's masks count sides by their 3D data value.
+            int body = 1 << toward.get3DDataValue();
+            int start = -1;
+            for (int at = 0; at <= side; at++) {
+                boolean contact = at < side && looks.get(at).filter(cell -> cell.contact(toward)).isPresent();
+                if (start >= 0 && !(contact && (looks.get(at - 1).orElseThrow().contactsAfter() & body) != 0)) {
+                    // One body takes layers start..at-1 of the box: it turns at their middle, in half-layers.
+                    int half = start + at;
+                    if (half == side) mask |= bit(toward);
+                    else turns |= bit(toward) << 6 * (half - 1);
+                    start = -1;
+                }
+                if (contact && start < 0) start = at;
+            }
+        }
+        return Optional.of(new BundleBeam(axis, mask, side, side, turns));
     }
 
     /**

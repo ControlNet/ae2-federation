@@ -57,6 +57,9 @@ public final class BundleBeamMesh {
     private static final List<List<List<List<CableBeamMesh.Path>>>> PATHS = buildPaths();
     /** By detail, box length and mask, as {@link #PATHS}: the axes the paths run along, as bits x 1, y 2, z 4. */
     private static final int[][][] PATH_AXES = pathAxes();
+    /** A branch box's turns off its middle ({@link #turn}), built as they are first drawn. */
+    private static final java.util.Map<Integer, List<CableBeamMesh.Path>> TURNS =
+            new java.util.concurrent.ConcurrentHashMap<>();
     private static final ThreadLocal<float[]> RADII =
             ThreadLocal.withInitial(() -> new float[CableBeamMesh.MAX_SAMPLES * (MAX_SIDES + 1)]);
     private static final ThreadLocal<float[]> POINTS = ThreadLocal.withInitial(() -> new float[CableBeamMesh.MAX_SAMPLES * 3]);
@@ -101,7 +104,11 @@ public final class BundleBeamMesh {
         if (!glow || SHEATH_SIDES[detail] == 0) return 0;
         // A bundle joined to nothing shows a stub along its own axis.
         if (beam.mask() == 0) return 1 << beam.axis().ordinal();
-        return PATH_AXES[detail][beam.length() - 1][beam.mask()];
+        int axes = PATH_AXES[detail][beam.length() - 1][beam.mask()];
+        for (int half = 1; beam.turns() != 0 && half < 2 * beam.length(); half++) {
+            axes |= PATH_AXES[detail][beam.length() - 1][beam.turnsAt(half)];
+        }
+        return axes;
     }
 
     /** {@link #parityAxes} for an ordinary cell's beam with connections {@code mask}. */
@@ -277,6 +284,15 @@ public final class BundleBeamMesh {
 
     private static List<CableBeamMesh.Path> paths(BundleBeam beam, int detail) {
         int mask = beam.mask();
+        if (mask != 0 && beam.turns() != 0) {
+            var paths = new ArrayList<>(PATHS.get(detail).get(beam.length() - 1).get(mask));
+            for (int half = 1; half < 2 * beam.length(); half++) {
+                for (int sides = beam.turnsAt(half); sides != 0; sides &= sides - 1) {
+                    paths.addAll(turn(beam.axis().ordinal(), detail, beam.length(), half, Integer.lowestOneBit(sides)));
+                }
+            }
+            return paths;
+        }
         if (mask != 0) return PATHS.get(detail).get(beam.length() - 1).get(mask);
         // A bundle joined to nothing shows a short stub along its own axis, as a lone cable does.
         int axis = beam.axis().ordinal();
@@ -286,6 +302,31 @@ public final class BundleBeamMesh {
                 .toArray(CableBeamMesh.Sample[]::new);
         if (stub.length < 2) return List.of();
         return List.of(new CableBeamMesh.Path(axis, axis, stub));
+    }
+
+    /**
+     * The arm of a turn toward {@code side} (one bit) {@code half} half-layers along a box of {@code length} layers on
+     * {@code axis}: the arm the box's middle would have, moved along the axis. Built once for each.
+     */
+    private static List<CableBeamMesh.Path> turn(int axis, int detail, int length, int half, int side) {
+        int key = (((axis * 3 + detail) * 3 + length - 1) * 6 + half - 1) * 6 + Integer.numberOfTrailingZeros(side);
+        return TURNS.computeIfAbsent(key, ignored -> {
+            float along = half / (2f * length);
+            var moved = new ArrayList<CableBeamMesh.Path>();
+            for (var path : PATHS.get(detail).get(length - 1).get(side)) {
+                var samples = new CableBeamMesh.Sample[path.samples().length];
+                for (int i = 0; i < samples.length; i++) {
+                    var sample = path.samples()[i];
+                    var p = sample.point();
+                    var point = new CableBeamMesh.Point(axis == 0 ? along : p.x(), axis == 1 ? along : p.y(),
+                            axis == 2 ? along : p.z(), p.mix());
+                    samples[i] = new CableBeamMesh.Sample(point, sample.nx(), sample.ny(), sample.nz(), sample.bx(),
+                            sample.by(), sample.bz());
+                }
+                moved.add(new CableBeamMesh.Path(path.firstAxis(), path.secondAxis(), samples));
+            }
+            return List.copyOf(moved);
+        });
     }
 
     private static float component(CableBeamMesh.Point point, int axis) {
