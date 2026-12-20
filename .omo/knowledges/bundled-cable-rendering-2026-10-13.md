@@ -80,6 +80,14 @@ a beam per cell), 1a34a908 (rails open at joints), then the guide page `bundled-
   once per walking layer; `BundleContacts.whole` stops at the first cell no device covers; `armRunsOn` trusts the
   device's connection bit for the next row (a formed body is a solid cuboid), so test stubs of `Contacts.oneBody` must
   return true only toward a device of the same body.
+- 2026-12-20 (Codex review, owner chose "reproduce first, then fix"): a branch's box used to turn toward every device
+  contact of its layers from the box's middle, so a one-layer Router on the first layer of a 3x3 branch box got a beam
+  rising a block away, into air. Now each device body turns at the middle of the box layers it takes
+  (`BundleBeam.turns`, six bits per half-layer; the middle itself stays in `mask`), and `BundleBeamMesh.turn` draws
+  those as single-side arms moved along the axis, cached by key. Test `aBranchBoxTurnsIntoEachDeviceAtTheLayersItTakes`;
+  in game `build/bundle-branch-turn-check/before-after.png` (dev scene `runRefinedDeviceClient`, views
+  `branch-device-turn` and `branch-device-turn-side`, world `refined-device-scene-v6`). Animated beams make
+  pixel diffs of unchanged views useless; compare geometry by eye.
 - Review renders from any camera: `tools/visual/guide_views.py OUT VIEWS.json --extra DIR` (GuideME client on Xvfb,
   extra SNBT structures copied into a scratch copy of the guide).
 
