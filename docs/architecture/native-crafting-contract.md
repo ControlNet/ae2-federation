@@ -82,6 +82,15 @@ switches the two rules separately, and loading a save adds no rule.
     The private field dependency is centralized in the adapter; `getActiveCPUs()` is deliberately avoided because
     it prunes native CPU slots. Native restore inserts each slot before restoring its logic, then clears pending
     state. A different running job, any pending restore or an unloaded member suppresses terminal inference.
+    Data Energistics' Trinity Data Core lists one `TrinityDataCoreVirtualCpu` per running job and drops them all
+    from the Grid's CPU list whenever the core pauses, as while its chunk is unloaded. The adapter reads the CPU's
+    private `host` field as the anchor and its job's link through the private `logic`, `job` and `link` fields; the
+    public `getWaitingFor` gives the waiting amount, capped at `Long.MAX_VALUE`. A job has ended once the core is
+    online, its private `cpuRemovalPrepared` and `cpuRecoveryQuarantined` flags are clear (otherwise its CPU state may
+    sit in Data Energistics' removal journal while the runtime is empty), and `getCraftingRuntime().hasBusyJobs()`
+    is false; that count includes workers whose saved logic is not restored yet. Any other busy job on the core
+    suppresses the inference. Data Energistics 3.4.0 moved the core's block entity to another package, so the
+    anchor has one class for 3.3.5 and one for 3.4.0.
     The additive saved job outcome `TERMINATED` means the addon proves ending without exposing completion versus
     cancellation. Existing worlds load unchanged; downgrading to a version whose enum lacks `TERMINATED` is not
     supported after such a record is saved. The real Neo ECO processing CPU test waits for both declared outputs

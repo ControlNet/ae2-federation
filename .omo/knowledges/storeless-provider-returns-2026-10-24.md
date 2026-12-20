@@ -44,7 +44,10 @@ it. Chain fixture helpers: `placeMiddleMachine`, `middleMachineReady`, `takeMidd
   `finished` keeps meaning "a job was seen and all ended". Debts with no job ever seen (a direct push, no CPU) still
   wait, as `projectionContainerPush` needs. Test `endedJobForgottenWhileOwed`.
 - `unknownJobs` clears on a sweep when the loaded consumer Grid lists no busy CPU without a lifecycle adapter (an
-  unloaded addon CPU is not listed: accepted risk, its late output then goes to storage).
+  unloaded addon CPU is not listed, so its late output then goes to storage). Every addon CPU we test now has an
+  adapter: Data Energistics' Trinity Data Core got one on 2026-12-20 (`DataEnergisticsCraftingCpus`, test
+  `trinityDataCoreRetirement`); before that, a Trinity whose core paused or unloaded lost its late output this way.
+  The risk remains only for CPUs of addons without an adapter.
 - After all jobs ended, owed output goes to the consumer's storage (router step 2 and the sweep's held hand-back) only
   while the consumer still projects the executing network (`projected` has the pair, re-export included). Test
   `lateOutputNeedsCraftingRule`; `projectionHeldSweepCost` now turns on crafting rules first.

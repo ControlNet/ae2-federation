@@ -139,7 +139,7 @@ integrations fall into three categories:
   Supporting an addon's current content through these interfaces does not itself
   establish an addon-specific minimum version.
 - Version-sensitive adapters: `CraftingCpuLifecycle` recognizes concrete
-  AdvancedAE, Neo ECO and Lightning Tech CPU/host classes; `NeoEcoBatching`
+  AdvancedAE, Neo ECO, Lightning Tech and Data Energistics CPU/host classes; `NeoEcoBatching`
   reflects the ECO batching interfaces; `FederationPatternProviderTargetCache`
   reflects ExpandedAE's target-cache constructor. Pattern projection also
   preserves methodless provider markers and refreshes changed pattern objects.
