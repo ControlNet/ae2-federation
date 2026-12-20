@@ -35,7 +35,7 @@ import space.controlnet.ae2federation.router.RouterRegistration;
 public final class RefinedDeviceScene {
     public static final String OUTPUT = "ae2federation.refinedDevice.out";
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final String WORLD = "refined-device-scene-v5";
+    private static final String WORLD = "refined-device-scene-v6";
     /** The flat world's first free layer. */
     private static final int Y = -60;
 
@@ -117,6 +117,8 @@ public final class RefinedDeviceScene {
         view("converter-large",out,new Vec3(45,Y+4.5,10),new Vec3(41,Y+1,15));
         view("bundle-into-cube",out,new Vec3(45,Y+6,14),new Vec3(51.5,Y+2,21.5));
         view("bundle-between-bodies",out,new Vec3(61,Y+9,3.4),new Vec3(61,Y+1,3.5));
+        view("branch-device-turn",out,new Vec3(79,Y+7,9),new Vec3(74,Y+2.5,1.5));
+        view("branch-device-turn-side",out,new Vec3(74,Y+4,9),new Vec3(74,Y+3,1.5));
         STEPS.add(new Step("inventory-icons",10,() -> captureItems(minecraft,out)));
         held("beam_converter",out);
         held("quantum_cube",out);
@@ -247,6 +249,11 @@ public final class RefinedDeviceScene {
         cable(level,new BlockPos(60,Y,0),new BlockPos(61,Y+1,6),2);
         box(level,RouterRegistration.ROUTER.get(),62,Y,2,1,2,1);
         box(level,RouterRegistration.ROUTER.get(),59,Y,2,1,2,3);
+        // A 3x3 bundle along X with a south branch over X=73..75 and a one-layer Router body on the top row at X=73:
+        // the upward turn belongs to that layer, not to the middle of the branch's box.
+        cable(level,new BlockPos(70,Y,0),new BlockPos(78,Y+2,2),3,net.minecraft.core.Direction.Axis.X);
+        cable(level,new BlockPos(73,Y,3),new BlockPos(75,Y+2,5),3);
+        box(level,RouterRegistration.ROUTER.get(),73,Y+3,0,1,1,3);
         level.setBlock(new BlockPos(32,Y,10),space.controlnet.ae2federation.power.PowerRegistration.BEAM_CONVERTER.get()
                 .defaultBlockState(),Block.UPDATE_ALL);
         level.setBlock(new BlockPos(36,Y,10),space.controlnet.ae2federation.quantum.QuantumRegistration.QUANTUM_CUBE.get()
@@ -257,9 +264,13 @@ public final class RefinedDeviceScene {
                 net.minecraft.core.Direction.NORTH),Block.UPDATE_ALL);
     }
     private static void cable(ServerLevel level,BlockPos min,BlockPos max,int n) {
+        cable(level,min,max,n,net.minecraft.core.Direction.Axis.Z);
+    }
+
+    private static void cable(ServerLevel level,BlockPos min,BlockPos max,int n,net.minecraft.core.Direction.Axis axis) {
         for (var p:BlockPos.betweenClosed(min,max)) level.setBlock(p,RouterRegistration.FEDERATION_CABLE.get()
                 .defaultBlockState(),Block.UPDATE_ALL);
         if (n>1) space.controlnet.ae2federation.bundle.BundledCables.get(level).form(level,
-                new space.controlnet.ae2federation.bundle.BundleSegment(min,max,net.minecraft.core.Direction.Axis.Z));
+                new space.controlnet.ae2federation.bundle.BundleSegment(min,max,axis));
     }
 }
