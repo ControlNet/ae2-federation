@@ -32,3 +32,13 @@
 ## Known limit
 `hasBusyJobs` is per core: while any other job runs on the same core, an ended job whose link was lost stays
 unresolved (debts held), as with Lightning Tech's pool check.
+
+## Verification (2026-12-20)
+- Before the adapter the new test failed: "The Trinity job must be watched by its core, not as an unknown CPU's;
+  watched: []". Mutations of the 3.3.5 anchor: `return false` -> `end` gives null; `return true` -> "The running job has
+  not ended".
+- `data-energistics` (3.3.5) 30/30. A local copy with `data-energistics@3.4.0` needs `ae2wtlib@19.5.1` (3.4.0 requires
+  it); there 29/30, all four Trinity tests pass, `adaptiveupgradeinplace` fails with the known 3.4.0 upstream
+  `ConnectorMode.valueOf` regression (compat-newest-pins-2026-11-07.md).
+- `-p 1` serial: addons-all 131/131 in 1161 s, useless-mod-addons 118/118 in 995 s. Both exceed the default 900 s
+  profile timeout, so a serial run needs a local profile copy with a larger `"timeout"`.
