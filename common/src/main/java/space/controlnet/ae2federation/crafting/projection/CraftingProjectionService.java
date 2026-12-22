@@ -420,7 +420,7 @@ public final class CraftingProjectionService implements AutoCloseable {
         for (var real : reals) {
             var projection = entry.projections().get(real);
             if (projection == null) {
-                projection = new PatternProjection(real, (pushed, details, containerItems, inputs) -> {
+                projection = new PatternProjection(real, (details, containerItems, inputs) -> {
                     var jobs = observeJobs(consumer);
                     return () -> {
                         lastPushers.put(real, pair.consumer());

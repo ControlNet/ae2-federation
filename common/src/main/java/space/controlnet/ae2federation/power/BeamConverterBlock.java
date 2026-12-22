@@ -37,7 +37,7 @@ import space.controlnet.ae2federation.router.WrenchDismantle;
 
 /**
  * The ME Federation Beam Converter: FE goes in, and its domain runs on it. Touching converter blocks form one body as a
- * Router's do, and the body must be exactly M x N across its front and 2·max(M, N) long, M x N being a cable
+ * Router's do, and the body must be exactly M x N across its front and 1 + max(M, N) long, M x N being a cable
  * cross-section ({@link BeamConverterShape}), whichever way its blocks face. Formed, all its blocks face one end of its
  * length ({@link #forming}), and a wrench turns it end for end; an unformed block's facing means nothing. Only the
  * front links to Federation cable; only the rear exterior face takes FE.

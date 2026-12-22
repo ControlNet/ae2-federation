@@ -55,8 +55,7 @@ final class PatternProjection implements ICraftingProvider, ProjectedProvider {
          * {@code containerItems}: what the pushed inputs leave behind; {@code inputs}: the inputs themselves. Both are
          * counted before the push, which may empty the holder.
          */
-        Runnable prepare(PatternProjection projection, IPatternDetails details, KeyCounter containerItems,
-                KeyCounter inputs);
+        Runnable prepare(IPatternDetails details, KeyCounter containerItems, KeyCounter inputs);
     }
 
     /** Whether an add-on's providers of a type are logic a projection shows. */
@@ -260,7 +259,7 @@ final class PatternProjection implements ICraftingProvider, ProjectedProvider {
         for (var holder : inputHolder) {
             if (holder != null) inputs.addAll(holder);
         }
-        var accepted = listener.prepare(this, patternDetails, containerItems, inputs);
+        var accepted = listener.prepare(patternDetails, containerItems, inputs);
         if (!real.pushPattern(patternDetails, inputHolder)) return false;
         accepted.run();
         return true;
@@ -270,7 +269,7 @@ final class PatternProjection implements ICraftingProvider, ProjectedProvider {
     public boolean pushBatch(IPatternDetails details, List<GenericStack> outputs, KeyCounter containerItems,
             KeyCounter inputs, BooleanSupplier handOver) {
         if (!live) return false;
-        var accepted = listener.prepare(this, new BatchPattern(details, outputs), containerItems, inputs);
+        var accepted = listener.prepare(new BatchPattern(details, outputs), containerItems, inputs);
         if (!handOver.getAsBoolean()) return false;
         accepted.run();
         return true;

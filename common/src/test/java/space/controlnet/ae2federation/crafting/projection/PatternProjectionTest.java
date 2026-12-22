@@ -18,8 +18,8 @@ class PatternProjectionTest {
     @Test
     void priorityChangesRefreshEveryConsumerExactlyOnce() {
         var provider = new Provider();
-        var first = new PatternProjection(provider, (p, d, c, i) -> () -> {});
-        var second = new PatternProjection(provider, (p, d, c, i) -> () -> {});
+        var first = new PatternProjection(provider, (d, c, i) -> () -> {});
+        var second = new PatternProjection(provider, (d, c, i) -> () -> {});
         assertFalse(first.refresh());
         for (int priority : new int[] {10, -5, 0}) {
             provider.priority = priority;
@@ -34,7 +34,7 @@ class PatternProjectionTest {
     void newPatternObjectsRefreshEvenWhenEqual() {
         var provider = new Provider();
         provider.patterns = List.of(new Pattern(1));
-        var projection = new PatternProjection(provider, (p, d, c, i) -> () -> {});
+        var projection = new PatternProjection(provider, (d, c, i) -> () -> {});
         assertFalse(projection.refresh());
         provider.patterns = List.of(new Pattern(1));
         assertTrue(projection.refresh());
@@ -46,7 +46,7 @@ class PatternProjectionTest {
     void projectionCarriesTheRealProvidersAddonMarkers() {
         var provider = new MarkedProvider();
         provider.priority = 7;
-        var projection = new PatternProjection(provider, (p, d, c, i) -> () -> {});
+        var projection = new PatternProjection(provider, (d, c, i) -> () -> {});
         var registered = projection.registered();
         assertTrue(registered instanceof Marker);
         assertFalse(registered instanceof WithMethod);
@@ -56,18 +56,18 @@ class PatternProjectionTest {
         assertEquals(7, registered.getPatternPriority());
         assertEquals(registered, registered);
         assertNotEquals(registered, projection);
-        assertNotEquals(registered, new PatternProjection(provider, (p, d, c, i) -> () -> {}).registered());
+        assertNotEquals(registered, new PatternProjection(provider, (d, c, i) -> () -> {}).registered());
     }
 
     @Test
     void projectionWithoutMarkersIsRegisteredItself() {
-        var projection = new PatternProjection(new Provider(), (p, d, c, i) -> () -> {});
+        var projection = new PatternProjection(new Provider(), (d, c, i) -> () -> {});
         assertSame(projection, projection.registered());
     }
 
     @Test
     void projectionHidesTheLogicOfOtherProviders() {
-        var projection = new PatternProjection(new MarkedProvider(), (p, d, c, i) -> () -> {});
+        var projection = new PatternProjection(new MarkedProvider(), (d, c, i) -> () -> {});
         assertEquals(null, projection.shownLogic());
         assertFalse(projection.registered() instanceof ProjectedProviderLogic);
     }
