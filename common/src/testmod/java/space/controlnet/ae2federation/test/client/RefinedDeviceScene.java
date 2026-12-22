@@ -35,7 +35,7 @@ import space.controlnet.ae2federation.router.RouterRegistration;
 public final class RefinedDeviceScene {
     public static final String OUTPUT = "ae2federation.refinedDevice.out";
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final String WORLD = "refined-device-scene-v6";
+    private static final String WORLD = "refined-device-scene-v7";
     /** The flat world's first free layer. */
     private static final int Y = -60;
 
@@ -119,6 +119,8 @@ public final class RefinedDeviceScene {
         view("bundle-between-bodies",out,new Vec3(61,Y+9,3.4),new Vec3(61,Y+1,3.5));
         view("branch-device-turn",out,new Vec3(79,Y+7,9),new Vec3(74,Y+2.5,1.5));
         view("branch-device-turn-side",out,new Vec3(74,Y+4,9),new Vec3(74,Y+3,1.5));
+        view("branch-end-turn",out,new Vec3(92,Y+7,9),new Vec3(87,Y+2.5,1.5));
+        view("branch-end-turn-side",out,new Vec3(86.5,Y+4,-6),new Vec3(86.5,Y+3,1.5));
         STEPS.add(new Step("inventory-icons",10,() -> captureItems(minecraft,out)));
         held("beam_converter",out);
         held("quantum_cube",out);
@@ -254,6 +256,11 @@ public final class RefinedDeviceScene {
         cable(level,new BlockPos(70,Y,0),new BlockPos(78,Y+2,2),3,net.minecraft.core.Direction.Axis.X);
         cable(level,new BlockPos(73,Y,3),new BlockPos(75,Y+2,5),3);
         box(level,RouterRegistration.ROUTER.get(),73,Y+3,0,1,1,3);
+        // The same where the bundle ends at its branch, X=85..87, with the Router on the last layer: the beam runs on
+        // past the branch's bend to reach the turn.
+        cable(level,new BlockPos(82,Y,0),new BlockPos(87,Y+2,2),3,net.minecraft.core.Direction.Axis.X);
+        cable(level,new BlockPos(85,Y,3),new BlockPos(87,Y+2,5),3);
+        box(level,RouterRegistration.ROUTER.get(),87,Y+3,0,1,1,3);
         level.setBlock(new BlockPos(32,Y,10),space.controlnet.ae2federation.power.PowerRegistration.BEAM_CONVERTER.get()
                 .defaultBlockState(),Block.UPDATE_ALL);
         level.setBlock(new BlockPos(36,Y,10),space.controlnet.ae2federation.quantum.QuantumRegistration.QUANTUM_CUBE.get()

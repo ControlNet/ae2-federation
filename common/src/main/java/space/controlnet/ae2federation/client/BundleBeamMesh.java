@@ -105,8 +105,12 @@ public final class BundleBeamMesh {
         // A bundle joined to nothing shows a stub along its own axis.
         if (beam.mask() == 0) return 1 << beam.axis().ordinal();
         int axes = PATH_AXES[detail][beam.length() - 1][beam.mask()];
-        for (int half = 1; beam.turns() != 0 && half < 2 * beam.length(); half++) {
-            axes |= PATH_AXES[detail][beam.length() - 1][beam.turnsAt(half)];
+        if (beam.turns() == 0) return axes;
+        // The beam runs along the bundle out to its turns, even where nothing leaves the box that way.
+        axes |= 1 << beam.axis().ordinal();
+        for (int half = 1; half < 2 * beam.length(); half++) {
+            // Mask 0 is a lone cable's stub along X, not a turn.
+            if (beam.turnsAt(half) != 0) axes |= PATH_AXES[detail][beam.length() - 1][beam.turnsAt(half)];
         }
         return axes;
     }
@@ -284,15 +288,7 @@ public final class BundleBeamMesh {
 
     private static List<CableBeamMesh.Path> paths(BundleBeam beam, int detail) {
         int mask = beam.mask();
-        if (mask != 0 && beam.turns() != 0) {
-            var paths = new ArrayList<>(PATHS.get(detail).get(beam.length() - 1).get(mask));
-            for (int half = 1; half < 2 * beam.length(); half++) {
-                for (int sides = beam.turnsAt(half); sides != 0; sides &= sides - 1) {
-                    paths.addAll(turn(beam.axis().ordinal(), detail, beam.length(), half, Integer.lowestOneBit(sides)));
-                }
-            }
-            return paths;
-        }
+        if (mask != 0 && beam.turns() != 0) return turningPaths(beam, detail);
         if (mask != 0) return PATHS.get(detail).get(beam.length() - 1).get(mask);
         // A bundle joined to nothing shows a short stub along its own axis, as a lone cable does.
         int axis = beam.axis().ordinal();
@@ -305,21 +301,64 @@ public final class BundleBeamMesh {
     }
 
     /**
+     * The paths of a branch box that also turns off its middle. Where the run ends at the box, no arm leaves toward a
+     * turn past the middle, so the beam runs along the axis out to the furthest one; its arms then all meet at the
+     * middle, as at any junction, instead of bending past it.
+     */
+    private static List<CableBeamMesh.Path> turningPaths(BundleBeam beam, int detail) {
+        int axis = beam.axis().ordinal();
+        int length = beam.length();
+        // Along each axis the lower bit of a mask is the positive side.
+        int positive = 1 << 2 * axis;
+        int negative = positive << 1;
+        int first = 0;
+        int last = 0;
+        var paths = new ArrayList<CableBeamMesh.Path>();
+        for (int half = 1; half < 2 * length; half++) {
+            if (beam.turnsAt(half) == 0) continue;
+            if (first == 0) first = half;
+            last = half;
+            for (int sides = beam.turnsAt(half); sides != 0; sides &= sides - 1) {
+                paths.addAll(turn(axis, detail, length, half, Integer.lowestOneBit(sides)));
+            }
+        }
+        boolean toFirst = first < length && (beam.mask() & negative) == 0;
+        boolean toLast = last > length && (beam.mask() & positive) == 0;
+        var arms = PATHS.get(detail).get(length - 1);
+        if (!toFirst && !toLast) {
+            paths.addAll(arms.get(beam.mask()));
+            return paths;
+        }
+        for (int along = 0; along < 3; along++) {
+            int pair = beam.mask() & 3 << 2 * along;
+            if (pair != 0) paths.addAll(arms.get(pair));
+        }
+        if (toFirst) paths.addAll(turn(axis, detail, length, first, negative));
+        if (toLast) paths.addAll(turn(axis, detail, length, last, positive));
+        return paths;
+    }
+
+    /**
      * The arm of a turn toward {@code side} (one bit) {@code half} half-layers along a box of {@code length} layers on
-     * {@code axis}: the arm the box's middle would have, moved along the axis. Built once for each.
+     * {@code axis}: the arm the box's middle would have, moved along the axis. For a side along {@code axis} itself, it
+     * is the beam from the box's middle to there. Built once for each.
      */
     private static List<CableBeamMesh.Path> turn(int axis, int detail, int length, int half, int side) {
         int key = (((axis * 3 + detail) * 3 + length - 1) * 6 + half - 1) * 6 + Integer.numberOfTrailingZeros(side);
         return TURNS.computeIfAbsent(key, ignored -> {
             float along = half / (2f * length);
+            // From the box's middle to the place, as a part of the arm from its middle to its end.
+            boolean reach = (side >> 2 * axis & 3) != 0;
+            float part = Math.abs(2 * along - 1);
             var moved = new ArrayList<CableBeamMesh.Path>();
             for (var path : PATHS.get(detail).get(length - 1).get(side)) {
                 var samples = new CableBeamMesh.Sample[path.samples().length];
                 for (int i = 0; i < samples.length; i++) {
                     var sample = path.samples()[i];
                     var p = sample.point();
-                    var point = new CableBeamMesh.Point(axis == 0 ? along : p.x(), axis == 1 ? along : p.y(),
-                            axis == 2 ? along : p.z(), p.mix());
+                    float at = reach ? .5f + (component(p, axis) - .5f) * part : along;
+                    var point = new CableBeamMesh.Point(axis == 0 ? at : p.x(), axis == 1 ? at : p.y(),
+                            axis == 2 ? at : p.z(), p.mix());
                     samples[i] = new CableBeamMesh.Sample(point, sample.nx(), sample.ny(), sample.nz(), sample.bx(),
                             sample.by(), sample.bz());
                 }

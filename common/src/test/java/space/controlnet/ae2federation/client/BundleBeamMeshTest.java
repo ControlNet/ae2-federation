@@ -148,7 +148,10 @@ final class BundleBeamMeshTest {
                 new BundleBeam(Direction.Axis.Z, mask(Direction.NORTH, Direction.EAST), 3, 3),
                 new BundleBeam(Direction.Axis.Y, mask(Direction.UP, Direction.DOWN), 1, 2),
                 new BundleBeam(Direction.Axis.Y, 0, 1, 2),
-                new BundleBeam(Direction.Axis.Z, 0, 1, 3)));
+                new BundleBeam(Direction.Axis.Z, 0, 1, 3),
+                turned(Direction.Axis.Z, mask(Direction.NORTH, Direction.SOUTH, Direction.EAST), 1, Direction.UP),
+                turned(Direction.Axis.X, mask(Direction.SOUTH), 5, Direction.UP),
+                turned(Direction.Axis.X, mask(Direction.EAST, Direction.SOUTH), 1, Direction.UP)));
         var style = CableBeamStyle.fromLoad(.6);
         int checked = 0;
         for (int item = 0; item < beams.size() + 64; item++) {
@@ -178,6 +181,50 @@ final class BundleBeamMeshTest {
         assertEquals(0, BundleBeamMesh.parityAxes(RUN, 0, false), "the core is an even tube");
         assertEquals(0, BundleBeamMesh.parityAxes(RUN, 2, true), "far off a beam has no sheaths");
         assertEquals(1 | 2, BundleBeamMesh.parityAxes(BRANCH, 1, true));
+    }
+
+    /** A 3x3 branch box that also turns toward {@code side} at {@code half} half-layers from its low end. */
+    private static BundleBeam turned(Direction.Axis axis, int mask, int half, Direction side) {
+        return new BundleBeam(axis, mask, 3, 3, mask(side) << 6 * (half - 1));
+    }
+
+    @Test
+    void theBeamReachesATurnPastWhereTheRunEnds() {
+        // The run ends at its branch's box, so nothing leaves the box along X beyond the turn: the beam along the
+        // bundle's axis still joins the turn, on either end, whatever else leaves the box.
+        for (int mask : new int[] {mask(Direction.EAST, Direction.SOUTH), mask(Direction.SOUTH)}) {
+            assertRunsAlongX(turned(Direction.Axis.X, mask, 1, Direction.UP), .5, 1.5);
+        }
+        for (int mask : new int[] {mask(Direction.WEST, Direction.SOUTH), mask(Direction.SOUTH)}) {
+            assertRunsAlongX(turned(Direction.Axis.X, mask, 5, Direction.UP), 1.5, 2.5);
+        }
+        assertRunsAlongX(turned(Direction.Axis.X, mask(Direction.EAST, Direction.SOUTH), 1, Direction.UP), 1.5, 3);
+        // And it stops at the turn: nothing of the core lies past it but the turning arm's own radius.
+        for (var v : emit(turned(Direction.Axis.X, mask(Direction.EAST, Direction.SOUTH), 1, Direction.UP), 0, 3, .5f,
+                CableBeamStyle.fromLoad(.6), 0, false)) {
+            assertTrue(v.x() >= .25, v.toString());
+        }
+    }
+
+    /** Whether quads of the core's tube round the box's axis along X cover {@code from} to {@code to}. */
+    private static void assertRunsAlongX(BundleBeam beam, double from, double to) {
+        for (int detail = 0; detail < 3; detail++) {
+            var core = emit(beam, 0, 3, .5f, CableBeamStyle.fromLoad(.6), detail, false);
+            for (double x = from + .05; x < to; x += .1) {
+                boolean covered = false;
+                for (int quad = 0; quad < core.size() && !covered; quad += 4) {
+                    double low = 3, high = 0;
+                    boolean axial = true;
+                    for (var v : core.subList(quad, quad + 4)) {
+                        low = Math.min(low, v.x());
+                        high = Math.max(high, v.x());
+                        axial &= v.nx() == 0 && Math.hypot(v.y() - 1.5, v.z() - 1.5) < .25;
+                    }
+                    covered = axial && low <= x && x <= high;
+                }
+                assertTrue(covered, beam + " detail " + detail + " at x " + x);
+            }
+        }
     }
 
     @Test

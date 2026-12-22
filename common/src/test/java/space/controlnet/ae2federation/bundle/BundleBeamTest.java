@@ -278,6 +278,22 @@ final class BundleBeamTest {
     }
 
     @Test
+    void aRunThatEndsAtItsBranchStillNamesTheTurnPastTheMiddle() {
+        var set = new BundleSet();
+        set.form(new BundleSegment(new BlockPos(0, 0, 0), new BlockPos(5, 2, 2), Direction.Axis.X));
+        set.form(new BundleSegment(new BlockPos(3, 0, 3), new BlockPos(5, 2, 5), Direction.Axis.Z));
+        var contacts = topDevices(5, 5, true);
+        java.util.function.Function<BlockPos, Optional<BundleLook>> looks =
+                pos -> BundleLook.of(pos, cell -> set.at(cell).map(BundleSet.Membership::segment), contacts);
+        var corner = new BlockPos(3, 0, 0);
+        var beam = BundleBeam.of(corner, set.at(corner).orElseThrow().segment(), looks.apply(corner).orElseThrow(),
+                layers -> looks.apply(corner.relative(Direction.Axis.X, layers))).orElseThrow();
+        // The run goes on westward only, while the device takes the last layer: BundleBeamMesh runs the beam out to it.
+        assertEquals(mask(Direction.WEST, Direction.SOUTH), beam.mask());
+        assertEquals(mask(Direction.UP), beam.turnsAt(5));
+    }
+
+    @Test
     void otherCrossSectionsDrawABeamPerCell() {
         var set = new BundleSet();
         set.form(new BundleSegment(new BlockPos(0, 0, 0), new BlockPos(5, 0, 2), Direction.Axis.X));

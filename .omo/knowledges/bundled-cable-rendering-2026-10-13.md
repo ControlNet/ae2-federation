@@ -88,6 +88,12 @@ a beam per cell), 1a34a908 (rails open at joints), then the guide page `bundled-
   in game `build/bundle-branch-turn-check/before-after.png` (dev scene `runRefinedDeviceClient`, views
   `branch-device-turn` and `branch-device-turn-side`, world `refined-device-scene-v6`). Animated beams make
   pixel diffs of unchanged views useless; compare geometry by eye.
+- 2026-12-22 (own review of the above): where the bundle ends at its branch, nothing leaves the box toward such a turn
+  (the mask is an elbow, or the branch alone), so the turning arm hung in the air a block from the beam.
+  `BundleBeamMesh.turningPaths` now runs the beam along the axis from the box's middle out to the furthest turn and
+  draws straight arms instead of the elbow there. Test `theBeamReachesATurnPastWhereTheRunEnds`; in game
+  `build/bundle-branch-end-check/before-after.png` (views `branch-end-turn*`, world `refined-device-scene-v7`). When a
+  drawing rule depends on what leaves a box, check the box at the run's end too, not only mid-run.
 - Review renders from any camera: `tools/visual/guide_views.py OUT VIEWS.json --extra DIR` (GuideME client on Xvfb,
   extra SNBT structures copied into a scratch copy of the guide).
 
