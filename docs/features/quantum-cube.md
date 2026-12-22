@@ -27,7 +27,9 @@ Codex (2026-12-18); see [runtime art notes](../art/refined-device-runtime.md).
   loaded body's lowest block reports itself; `QuantumPairIndex` links a pair id when exactly two bodies of the same
   size are loaded (otherwise `NOT_BOUND`, `PARTNER_NOT_LOADED`, `WRONG_SIZE` or `MORE_THAN_TWO`). Two bodies that
   both remember a partner must name each other: a copy made while the original's partner was unloaded names that
-  partner too, and links with nothing until it loads. Both anchors then
+  partner too, and links with nothing until it loads. The remembered place may be any block of the partner, so a pair
+  built out to a larger size in place links again once both have grown; a cube cut down past its old lowest block must
+  be bound again. Both anchors then
   name a mirrored remote port, `"quantum:" + partner` to `(partner, "quantum:" + self)`, in the same pass. As AE2's
   Quantum Network Bridge, an end that unloads (its chunk or its dimension) leaves the index and the pair unlinks; it
   links again on load. Nothing loads chunks.
@@ -48,7 +50,7 @@ Codex (2026-12-18); see [runtime art notes](../art/refined-device-runtime.md).
   `OperatingPowerCostsTest.aFormedQuantumCubePaysPerBlockLinkedOrNot`, `RefinedDeviceResourcesTest`,
   `SurvivalRecipeContractTest`, `GuidePagesContractTest`.
 - GameTests (manifest `quantum.*`): `cube-shapes`, `links-inside-face-centres`, `pair-binds-with-a-memory-card`
-  (bind, another size, break and mend, rebind drops the old partner), `pair-needs-its-size-of-converter`,
+  (bind, another size, break and mend, rebind drops the old partner), `pair-survives-enlarging` (both 3 to 4), `pair-needs-its-size-of-converter`,
   `pair-links-across-dimensions` (an overworld cube bound to a nether one through `OtherDimensionSite`: linked, the
   nether chunks really unload and reload, then the nether level closes).
 - In game (dedicated server, 2026-10-17): a 3x3x3 pair between the Overworld and the Nether bound with a real Memory

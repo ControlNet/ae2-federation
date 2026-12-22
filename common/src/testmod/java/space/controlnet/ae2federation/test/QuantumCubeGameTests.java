@@ -294,6 +294,71 @@ public final class QuantumCubeGameTests {
     }
 
     /**
+     * A bound pair built out in place to the next size, one cube at a time and toward the low corner, so each cube's
+     * lowest block moves: the pair keeps its binding, waits while the sizes differ, and links again.
+     */
+    @GameTest(templateNamespace = FederationTestMod.MOD_ID, template = "scale_36_empty",
+            timeoutTicks = 400, required = true, manualOnly = true)
+    public static void quantumCubePairSurvivesEnlarging(GameTestHelper helper) {
+        var fixtures = new RouterFixtures(helper);
+        var a = new BlockPos(3, 3, 3);
+        var b = new BlockPos(12, 3, 3);
+        cube(helper, a, 3);
+        cube(helper, b, 3);
+        var grownA = a.offset(-1, -1, -1);
+        var grownB = b.offset(-1, -1, -1);
+        // Beside the centre of the larger cubes' outer faces, which the smaller ones do not reach.
+        var cableA = new BlockPos(1, 4, 4);
+        var cableB = new BlockPos(15, 4, 4);
+        for (var cable : List.of(cableA, cableB)) fixtures.placeFederationCable(cable);
+        var nodeB = node(helper, cableB);
+        var player = MockServerPlayers.inLevel(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, AEItems.MEMORY_CARD.stack());
+        var phase = new int[1];
+        helper.succeedWhen(() -> {
+            if (phase[0] == 0) {
+                for (var cube : List.of(a, b)) {
+                    helper.assertTrue(RouterBlock.formed(helper.getBlockState(cube)), "Waiting for " + cube + " to form");
+                }
+                bind(helper, player, a, b);
+                phase[0] = 1;
+                throw new GameTestAssertException("Waiting for the pair to link");
+            }
+            if (phase[0] == 1) {
+                helper.assertValueEqual(status(helper, a), QuantumPairIndex.Status.Kind.LINKED,
+                        "Waiting for the pair to link");
+                enlarge(helper, grownA);
+                phase[0] = 2;
+                throw new GameTestAssertException("Waiting for the first cube to grow");
+            }
+            if (phase[0] == 2) {
+                helper.assertValueEqual(status(helper, grownA), QuantumPairIndex.Status.Kind.WRONG_SIZE,
+                        "Waiting for the first cube to grow");
+                helper.assertValueEqual(status(helper, b), QuantumPairIndex.Status.Kind.WRONG_SIZE,
+                        "Waiting for its partner to see another size");
+                enlarge(helper, grownB);
+                phase[0] = 3;
+                throw new GameTestAssertException("Waiting for the second cube to grow");
+            }
+            helper.assertValueEqual(status(helper, grownA), QuantumPairIndex.Status.Kind.LINKED,
+                    "Waiting for the enlarged pair to link");
+            helper.assertValueEqual(status(helper, grownB), QuantumPairIndex.Status.Kind.LINKED,
+                    "Waiting for the enlarged pair to link");
+            helper.assertTrue(linked(helper, cableA, nodeB), "Waiting for the cables to join one domain");
+            RouterEvidence.write("quantumcubepairsurvivesenlarging", 4, Map.of("oneGrown", "wrong size", "bothGrown",
+                    "linked", "domain", "joined"));
+            fixtures.close();
+        });
+    }
+
+    /** Builds the 3x3x3 cube one block inside {@code min} out to a 4x4x4 whose lowest block is {@code min}. */
+    private static void enlarge(GameTestHelper helper, BlockPos min) {
+        for (var cell : box(min, 4, 4, 4)) {
+            if (helper.getBlockState(cell).isAir()) place(helper, cell);
+        }
+    }
+
+    /**
      * A fresh bind whose first cube has not reported its new pair id yet (its chunk loaded but not ticking) keeps both
      * cubes bound: the cube at the partner's place still holds the id, so the other end is not cleared as stale.
      */

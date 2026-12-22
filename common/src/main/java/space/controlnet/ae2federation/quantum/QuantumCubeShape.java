@@ -26,6 +26,11 @@ public final class QuantumCubeShape {
         return CableCrossSection.of(edge - 2, edge - 2);
     }
 
+    /** The edge of the Quantum Cube that takes {@code section}, as {@link #of} reads it. */
+    public static int edge(CableCrossSection section) {
+        return section.wide() + 2;
+    }
+
     /**
      * Whether {@code face} of the member at {@code position} links: always toward the rest of the body; on an outer
      * face only inside the face's centre, where both coordinates across the face lie strictly between the body's.

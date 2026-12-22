@@ -32,6 +32,10 @@ against the code before fixing; 19 were fixed on dev, #2 and #18 held for the ow
   `level.mayInteract(player, pos)`. The first permission fix broke `quantumcubepairlinksacrossdimensions`, and its
   failure left nether chunks forced, which made `endpointacrossdimensionsunloaded` and
   `projectionnetherproviderunloaded` fail in the batch only.
+- The mutual `boundTo` check compared the partner's lowest block, which moves when a cube is built out in place (3x3x3 to
+  4x4x4): an enlarged pair never linked again and said its partner was not loaded. Since 2026-12-22 a cube names its
+  partner by any block of the partner's body (`QuantumPairIndex.Cube.names`); GameTest
+  `quantumcubepairsurvivesenlarging`. A cube cut down past its old lowest block still has to be bound again.
 - LDLib2 UI scenarios: wait with `waitMs`, not `frames`, when comparing two builds. The pre-fix build drew a
   1000-network statistics page at about 2.5 fps, so 400 frames meant a minute there and a few seconds after the fix,
   and the "after" shot showed "Waiting for the server".

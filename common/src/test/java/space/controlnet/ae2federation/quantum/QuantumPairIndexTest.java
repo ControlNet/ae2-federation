@@ -36,6 +36,37 @@ final class QuantumPairIndexTest {
     }
 
     @Test
+    void aCopyDoesNotLinkToThePartnerWhileItsOriginalIsUnloaded() {
+        var index = new QuantumPairIndex();
+        // A at 0 is not loaded; D at 20 is a copy of A, so it names B at 10, while B names A.
+        var copy = bound(20, 5, 10);
+        var partner = bound(10, 5, 0);
+        index.put(copy);
+        index.put(partner);
+        assertEquals(Status.Kind.PARTNER_NOT_LOADED, index.status(copy).kind());
+        assertEquals(Status.Kind.PARTNER_NOT_LOADED, index.status(partner).kind());
+    }
+
+    @Test
+    void aPairEnlargedInPlaceStillLinks() {
+        var index = new QuantumPairIndex();
+        // Both 3x3x3 cubes were bound at x 0 and x 10, then built out by one block all round: each lowest block moved,
+        // while the partner still names the place it was bound at, now inside the larger cube.
+        var first = new Cube("minecraft:overworld", new BlockPos(-1, 63, -1), CableCrossSection.THREE_BY_THREE, 5,
+                new QuantumPairIndex.Key("minecraft:overworld", new BlockPos(10, 64, 0)));
+        var second = bound(10, 5, 0);
+        index.put(first);
+        index.put(second);
+        assertEquals(new Status(Status.Kind.WRONG_SIZE, null), index.status(second), "only one of them has grown");
+        index.remove("minecraft:overworld", second.min());
+        var grown = new Cube("minecraft:overworld", new BlockPos(9, 63, -1), CableCrossSection.THREE_BY_THREE, 5,
+                new QuantumPairIndex.Key("minecraft:overworld", new BlockPos(0, 64, 0)));
+        index.put(grown);
+        assertEquals(new Status(Status.Kind.LINKED, grown), index.status(first));
+        assertEquals(new Status(Status.Kind.LINKED, first), index.status(grown));
+    }
+
+    @Test
     void aCopiedCubeLeavesThePairLinkedAndIsStale() {
         var index = new QuantumPairIndex();
         var first = bound(0, 5, 10);

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.Nullable;
 import space.controlnet.ae2federation.power.CableCrossSection;
 
@@ -35,6 +36,16 @@ public final class QuantumPairIndex {
 
         Key key() {
             return new Key(dimension, min);
+        }
+
+        /**
+         * Whether this cube was bound to {@code other}: the place it names lies in that cube, not only at its lowest
+         * block, which moves when the cube is built out to a larger one.
+         */
+        boolean names(Cube other) {
+            if (boundTo == null || !boundTo.dimension().equals(other.dimension())) return false;
+            var last = QuantumCubeShape.edge(other.section()) - 1;
+            return BoundingBox.fromCorners(other.min(), other.min().offset(last, last, last)).isInside(boundTo.min());
         }
     }
 
@@ -158,10 +169,7 @@ public final class QuantumPairIndex {
     /** The member bound to {@code cube} where {@code cube} is bound to it, or null. */
     private static @Nullable Cube mutualPartner(Cube cube, List<Cube> members) {
         for (var member : members) {
-            if (!member.key().equals(cube.key()) && member.key().equals(cube.boundTo())
-                    && cube.key().equals(member.boundTo())) {
-                return member;
-            }
+            if (!member.key().equals(cube.key()) && cube.names(member) && member.names(cube)) return member;
         }
         return null;
     }
